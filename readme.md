@@ -50,8 +50,8 @@ How to setup a Raspberry PI 3:
 
 The Chromium kiosk adapts to the number of playable games installed:
 
-- **One playable game** boots directly into that game. Exiting or pressing the cabinet reset button restarts it, so a one-game cabinet behaves like a dedicated single-game console. This includes the stock Controller Test when it is the only thing installed.
-- **Two or more playable games** boot to the game menu. Installing a second game from USB turns the menu on automatically; archiving games until only one remains turns the cabinet back into a single-game boot.
+- **One playable game** boots directly into that game. Exiting or pressing the cabinet reset button restarts it, so a one-game cabinet behaves like a dedicated single-game console. The stock Controller Test is a fallback utility: it direct-boots when it is the only game, but the server hides it once a real game is installed, so one real game still direct-boots.
+- **Two or more non-fallback games** boot to the game menu. Installing a second real game from USB turns the menu on automatically; archiving real games until only one remains turns the cabinet back into a single-game boot.
 - Decorative menu tiles (`file: ""` in `games.json`) do not count as games.
 
 This is still one codebase and one kiosk window: when the menu is present, games open inside it rather than in a second Chromium window.
