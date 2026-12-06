@@ -31,7 +31,7 @@ The exact questions depend on the machine. Usually you will see:
 
 1. **Cabinet report** — confirms the detected machine, operating system, architecture, and user.
 2. **Engine choice** — Chromium or Native where both are possible. ELF is chosen automatically on the Pi models that support it.
-3. **Cabinet style** — a menu of games or one dedicated game.
+3. **Cabinet style** — a game library or one strict dedicated/cartridge-style game. The Chromium library choice is adaptive: one installed game direct-boots, and adding a second game enables the menu automatically.
 4. **Controls** — USB controllers or GPIO-wired arcade buttons on a Raspberry Pi.
 5. **Game selection** — for single-game flavors, the installer lists the games included in that branch and lets you pick one.
 6. **Build sheet** — a final confirmation before changing the system.
@@ -52,13 +52,13 @@ For a native **menu** cabinet, include the compiled menu project. It must instal
 
 ## What it chooses
 
-| Detected machine | Menu choice | Single-game choice |
+| Detected machine | Game-library choice | Strict single-game choice |
 | --- | --- | --- |
 | Pi 3, 32-bit OS | ELF menu | Single-game ELF |
 | Pi Zero / Zero 2 W, 32-bit OS | — | Single-game ELF |
-| Pi 5, 64-bit OS | Chromium menu (recommended) or Native | Chromium single-game (recommended) or Native |
-| Pi 3/4/Zero 2 W, 64-bit OS | Native menu | Native single-game |
-| x86-64 Debian/Ubuntu PC | Chromium menu (recommended) or Native | Chromium single-game (recommended) or Native |
+| Pi 5, 64-bit OS | Adaptive Chromium (recommended) or Native | Chromium cartridge console (recommended) or Native |
+| Pi 3/4/Zero 2 W, 64-bit OS | Adaptive Native menu | Native single-game |
+| x86-64 Debian/Ubuntu PC | Adaptive Chromium (recommended) or Native | Chromium single-game (limited) or Native |
 
 The branches still exist, but they are implementation details. The installer uses `main`, `pi3-elf-kiosk`, `chromium-kiosk`, `single-game-kiosk`, `single-native-arcade`, or `multi-native-arcade` as needed.
 
@@ -85,6 +85,19 @@ Useful files after installation:
 - Branch installer log: usually `~/arcade-setup.log` or `~/arcade.log`
 - Source checkout: usually `~/CreationStationArcade-src` for ELF/Chromium flavors or `~/CreationStationArcade` for Native flavors
 
+## Loading games after installation
+
+USB loading depends on the flavor:
+
+| Flavor | Media format | How it loads |
+| --- | --- | --- |
+| Adaptive Chromium | `.js` plus optional `.png`/`.gif`/`.json`, loose or in `arcade-games/` | Plug in a FAT32 USB stick; files install within seconds with no reboot. One playable game direct-boots; two or more use the menu. |
+| Chromium cartridge console | `.js` or `.js.gz` at the media root or in `arcade-games/` | On Raspberry Pi, insert the USB floppy/disk and press reset. The cabinet shows `READING DISK`, installs the newest game, and keeps it active across reboots. |
+| Native menu/single-game | `.tar.gz` from the PNG to Desktop compiler | Plug in the USB stick; the archive is validated, extracted, and started without rebooting. |
+| ELF flavors | `.elf` files in the git checkout | Updates are pulled and copied during boot; this path is reboot-based, not live USB loading. |
+
+The detailed media layouts and troubleshooting steps are in each flavor guide.
+
 ## Current limits
 
 - Raspberry Pi ELF and Chromium installers still expect the `pi` user. The single-game Chromium branch also expects `pi` on x86 because its runtime paths are still hard-coded. The installer stops with a clear message if another user selects one of those flavors.
@@ -92,3 +105,4 @@ Useful files after installation:
 - The installer cannot flash the OS, physically wire controls, or compile games for you.
 - Native support depends on archives built for the correct architecture: `arm64` for 64-bit Pi boards, `x86-64` for PCs.
 - USB controller setup maps physical USB ports to stable player numbers. The installer can guide a button-press check and run the Chromium port-mapping step when controllers are plugged in. MakeCode games own their logical button meanings; this step is about stable player/device ordering, not per-game remapping.
+- The Chromium cartridge loader is currently wired for the Raspberry Pi single-game setup. On x86, prefer the adaptive Chromium flavor.

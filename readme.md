@@ -22,13 +22,13 @@ Branches are implementation details used by the installer. People installing a c
 
 - `pi3-elf-kiosk` — single-game raw ELF kiosk for Raspberry Pi 3 / Pi Zero. No menu; boots straight into one configured `.elf` game. A USB gamepad is translated to a virtual keyboard (default) or can drive GPIO pins with `--input-mode=gpio` for games built with the [ELF compiler](https://www.makecode.games/compilers/elf).
 
-- `chromium-kiosk` — browser-based arcade for higher-end machines (Raspberry Pi 5 or regular x86 computers). A Node server serves a menu; games run in a separate fullscreen Chromium window, giving you the full MakeCode Arcade extension support you see in the simulator. Supports multiple games with a menu.
+- `chromium-kiosk` — browser-based arcade for higher-end machines (Raspberry Pi 5 or regular x86 computers). A Node server serves one fullscreen Chromium kiosk window. It is adaptive: exactly one playable game direct-boots, while two or more games enable the menu automatically. Games can be installed live from a USB stick and use the full MakeCode Arcade simulator extension support.
 
-- `single-game-kiosk` — the Chromium kiosk but for a single game. Boots directly into one game and the reset button restarts it. Same 1:1 simulator capability as `chromium-kiosk`, but needs a more powerful machine.
+- `single-game-kiosk` — the strict Chromium cartridge-console flavor. Boots directly into one game and the reset button restarts it. On Raspberry Pi, a USB floppy/disk can load a replacement game when reset is pressed. Same simulator capability as `chromium-kiosk`, but with no menu.
 
 - `single-native-arcade` — native application (SDL) MakeCode Arcade `Game` binary running as a single game. No menu, no Chromium; uses direct SDL joystick input, and USB joysticks/buttons are tested. Works on 64-bit ARM (Pi 3/4/5, Pi Zero 2 W) and x86-64 Linux.
 
-- `multi-native-arcade` — not built yet. This will be the native version with a menu system.
+- `multi-native-arcade` — native application menu version. It is also adaptive: one real game direct-boots, while two or more games use the native menu.
 
 How to setup a Raspberry PI 3:
 
