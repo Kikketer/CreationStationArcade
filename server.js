@@ -276,6 +276,10 @@ function handleGameState(res) {
 function handleGameClosed(res) {
   gameActive = false;
   gameCloseRequested = false;
+  // The launch debounce protects against double-selects while a game is
+  // starting. Once the page says that game is gone, an immediate relaunch is
+  // legitimate — especially in one-game cabinets where exit means restart.
+  gameLaunchTime = 0;
   res.writeHead(200, { "Content-Type": "application/json" });
   res.end(JSON.stringify({ ok: true }));
 }
