@@ -46,6 +46,16 @@ How to setup a Raspberry PI 3:
   - Seeded from `stock-games/` at setup; USB installs land here
   - Survives the runtime sync — the repo never touches it
 
+## Adaptive single-game / menu behavior
+
+The Chromium kiosk adapts to the number of playable games installed:
+
+- **One playable game** boots directly into that game. Exiting or pressing the cabinet reset button restarts it, so a one-game cabinet behaves like a dedicated single-game console. The stock Controller Test is a fallback utility: it direct-boots when it is the only game, but the server hides it once a real game is installed, so one real game still direct-boots.
+- **Two or more non-fallback games** boot to the game menu. Installing a second real game from USB turns the menu on automatically; archiving real games until only one remains turns the cabinet back into a single-game boot.
+- Decorative menu tiles (`file: ""` in `games.json`) do not count as games.
+
+This is still one codebase and one kiosk window: when the menu is present, games open inside it rather than in a second Chromium window.
+
 ## Putting Games On The Arcade
 
 All games live in `/home/pi/arcade-games/` on the machine — outside the repo and the synced runtime folder, so they survive reboots and repo updates. The repo carries no game list; `stock-games/` seeds the folder at setup (e.g. Controller Test).
@@ -58,7 +68,7 @@ All games live in `/home/pi/arcade-games/` on the machine — outside the repo a
    - Or inside an `arcade-games/` folder — everything in the folder is installed, so you can dump a whole games library (including `games.json` to keep `name`/`author`/`playerCount`) in one shot
 
    See `example-usb/` for a ready-to-copy stick layout (copy its contents to the drive root).
-3. Plug the stick into the arcade. The game appears in the menu within seconds and stays installed after reboots.
+3. Plug the stick into the arcade. The game is installed within seconds and stays installed after reboots. If it is the only playable game the cabinet boots straight into it; if other games are installed it appears in the menu automatically.
 
 Optional metadata: put `MyGame.json` next to `MyGame.js` to set `name`, `author`, and `playerCount`:
 

@@ -314,17 +314,26 @@ function move(dir) {
   updateSelection();
 }
 
-// Launch game (or confirm an armed archive)
-async function selectGame() {
-  if (!games.length || isLaunching || gameOpen) return;
-  if (archiveArmed) { confirmArchive(); return; }
-  const game = games[selectedIndex];
-  if (!game || !game.file) return;
+// A cabinet with exactly one playable game is a dedicated single-game
+// cabinet, even though it runs this same menu shell: boot straight into that
+// game, and treat "exit to menu" as a restart. Decorative tiles (no file) do
+// not count as games. Adding a second playable game turns the menu back on.
+function playableGames() {
+  return games.filter((game) => game && game.file);
+}
+
+function solePlayableGame() {
+  const playable = playableGames();
+  return playable.length === 1 ? playable[0] : null;
+}
+
+async function launchGame(game, card) {
+  if (!game || !game.file || isLaunching || gameOpen) return false;
 
   isLaunching = true;
-  const card = cardElements[selectedIndex]?.card;
   if (card) card.classList.add('is-disabled');
 
+  let launched = false;
   try {
     const url = `/api/launch-game?name=${encodeURIComponent(game.name)}&file=${encodeURIComponent(game.file)}`;
     const res = await fetch(url);
@@ -336,11 +345,15 @@ async function selectGame() {
       await fetch('/api/game-closed').catch(() => {});
       const retry = await fetch(url);
       const rdata = await retry.json();
-      if (rdata.ok) openGame(game);
+      if (rdata.ok) {
+        openGame(game);
+        launched = true;
+      }
     } else if (res.status === 429) {
       console.log('Launch pending');
     } else if (data.ok) {
       openGame(game);
+      launched = true;
     }
   } catch (e) {
     console.error('Launch error:', e);
@@ -348,6 +361,15 @@ async function selectGame() {
 
   isLaunching = false;
   if (card) card.classList.remove('is-disabled');
+  return launched;
+}
+
+// Launch game (or confirm an armed archive)
+async function selectGame() {
+  if (!games.length || isLaunching || gameOpen) return;
+  if (archiveArmed) { confirmArchive(); return; }
+  const game = games[selectedIndex];
+  await launchGame(game, cardElements[selectedIndex]?.card);
 }
 
 // ---- Single-window game swap ----
@@ -368,6 +390,35 @@ function openGame(game) {
   startGameStatePoll();
 }
 
+let singleGameLaunchTimer = null;
+
+function scheduleSoleGameLaunch(delayMs = 350) {
+  if (singleGameLaunchTimer || gameOpen || isLaunching || !solePlayableGame()) return;
+  singleGameLaunchTimer = setTimeout(async () => {
+    singleGameLaunchTimer = null;
+    const game = solePlayableGame();
+    if (!game || gameOpen || isLaunching) return;
+    const launched = await launchGame(game);
+    if (!launched && solePlayableGame() && !gameOpen) {
+      // A launch can lose the race with the server's short debounce or a
+      // transient server restart. Retry slowly; the normal 5s games poll is
+      // still the primary recovery path.
+      scheduleSoleGameLaunch(5000);
+    }
+  }, delayMs);
+}
+
+function syncSingleGameMode() {
+  if (!solePlayableGame()) {
+    if (singleGameLaunchTimer) {
+      clearTimeout(singleGameLaunchTimer);
+      singleGameLaunchTimer = null;
+    }
+    return;
+  }
+  scheduleSoleGameLaunch();
+}
+
 function closeGame() {
   if (!gameOpen) return;
   gameOpen = false;
@@ -377,6 +428,7 @@ function closeGame() {
   fetch('/api/game-closed').catch(() => {});
   showScene('menu'); // re-arms the menu idle timer
   document.body.focus();
+  syncSingleGameMode();
 }
 
 // play.html posts {type:'arcade-exit'} for its own exits (Esc, exit buttons,
@@ -411,6 +463,7 @@ async function loadGames() {
   if (games.length > 0) {
     createGameCards();
   }
+  syncSingleGameMode();
 }
 
 // ---- Scene / idle management ----
@@ -598,11 +651,13 @@ async function refreshGames() {
       selectedIndex = 0;
       previousSelectedIndex = -1;
       gameList.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 2rem;">No games found</div>';
+      syncSingleGameMode();
       return;
     }
     selectedIndex = Math.min(selectedIndex, games.length - 1);
     previousSelectedIndex = -1;
     createGameCards();
+    syncSingleGameMode();
   } catch (e) {}
 }
 
