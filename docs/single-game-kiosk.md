@@ -1,231 +1,168 @@
-# Chromium Single-Game
+# Chromium Single-Game (Cartridge Console)
 
 ## What this is / who it's for
 
-This is the **single-game** Chromium flavor. It's the [Chromium Kiosk (Menu)](chromium-kiosk.md) base, simplified to boot straight into **one** game instead of showing a menu. A reset button restarts that same game instantly. It uses a single Chromium instance, so it uses less memory and boots faster than the menu version.
+This is the **dedicated one-game Chromium** flavor. It boots straight into one MakeCode Arcade game, never shows a menu, and the cabinet reset button restarts that game.
+
+Its special trick is **cartridge loading** on a Raspberry Pi: put a compiled game on a USB floppy disk (or a specially configured USB stick), press reset, and the cabinet loads that game as the new active cartridge. The loaded game stays active across reboots.
 
 It's the best choice if you:
 
-- Have a **Raspberry Pi 5** or a **regular x86 PC**.
-- Want a dedicated cabinet for **one** game.
-- Want the full MakeCode Arcade simulator capability (extensions and all), but don't need a menu.
+- Have a **Raspberry Pi 5** and want a console-like, one-cartridge-at-a-time cabinet.
+- Want full MakeCode Arcade simulator capability, including extensions.
+- Want players to swap whole games with physical media instead of using a menu.
 
-!!! tip "Want a menu of games instead?"
-    Use the [Chromium Kiosk (Menu)](chromium-kiosk.md) guide — it's the same base with a menu.
+!!! tip "Just want one game today, but maybe more later?"
+    Use the [Chromium Kiosk (Adaptive Menu)](chromium-kiosk.md) flavor instead. It now direct-boots automatically when exactly one game is installed and turns into a menu when a second game is added. This single-game flavor is for the stricter cartridge-console experience.
 
 ## What you'll need
 
-Same as the [Chromium Kiosk (Menu)](chromium-kiosk.md) flavor:
+- A **Raspberry Pi 5** for the full cartridge-loading setup.
+- Raspberry Pi OS Lite, Debian, or Ubuntu already installed.
+- A user named **`pi`** — this branch still has hard-coded Pi paths.
+- A USB gamepad, USB zero-delay encoder, or GPIO-wired controls.
+- A reset button wired between **GPIO 4** and ground for cartridge loading and instant restart.
+- A USB floppy drive and floppy disks for the intended cartridge setup.
+- An internet connection during setup.
 
-- A **Raspberry Pi 5** or a **regular x86 PC** (64-bit, Debian/Ubuntu-based).
-- A microSD card (Pi) or hard drive/SSD (PC), power supply, HDMI screen.
-- A **USB gamepad** or USB zero-delay encoder (GPIO buttons also supported).
-- A way to put the SD card into your regular computer (Pi only).
-- An internet connection.
-- A web browser on your regular computer.
+A regular x86 PC can run the basic single-game launcher, but the reset-triggered cartridge loader is currently a Raspberry Pi setup. For x86 cabinets, prefer the adaptive Chromium flavor.
 
-## The walkthrough
+## Install it
 
-This flavor is the Chromium kiosk base plus a "single-game" layer on top. So you'll do the Chromium setup first, then switch it into single-game mode.
-
-### Step 1 — Set up the Chromium kiosk base
-
-Follow the **[Chromium Kiosk (Menu)](chromium-kiosk.md)** guide from Step 1 through Step 5, with one change: when you download the project in Step 4, grab the **single-game** branch instead:
+The easiest path is the guided installer. Log in as `pi` and run:
 
 ```bash
-git clone -b single-game-kiosk https://github.com/kikketer/CreationStationArcade /home/pi/CreationStationArcade-src
+curl -fsSL https://raw.githubusercontent.com/Kikketer/CreationStationArcade/main/install.sh | bash
 ```
 
-!!! note "What this does"
-    Copies the Creation Station Arcade project into `CreationStationArcade-src`, using the single-game Chromium branch. This branch already contains the single-game launcher and reset scripts, on top of the Chromium kiosk base.
+Do **not** put `sudo` before it. Choose:
 
-Then run the same one-shot installer:
+1. **Chromium** when asked for the engine.
+2. **One dedicated game** when asked for the cabinet style.
+3. Your control type.
+4. The initial game.
 
-```bash
-bash /home/pi/CreationStationArcade-src/install/kiosk-setup.sh
-```
+Reboot when the installer finishes. The cabinet should boot straight into the selected game.
 
-!!! note "What this does"
-    The all-in-one Chromium kiosk installer (packages, auto-login, Pi 5 graphics fix, runtime folder, background updates, hidden boot text). Add `--gpio-controllers` if you're wiring real arcade buttons to the GPIO pins instead of using USB gamepads.
-
-When you're done with those steps, come back here to switch the base into single-game mode.
-
-### Step 2 — Pick your game
-
-The single-game launcher reads the game name from a setting called `SINGLE_GAME_NAME`. If you don't set it, it defaults to `AndyPaddleTheRiver`.
-
-Some games already included in the project:
-
-| Game name | Players |
-| --- | --- |
-| `AndyPaddleTheRiver` | 1 |
-| `ChrisGreedyPirates` | 2 |
-| `ChrisVikingsOfFour` | 4 |
-| `EliSonicMiniboss` | 1 |
-| `EliSuperStarStory` | 4 |
-| `EvelynBunnyCat` | 1 |
-| `KaitoBubbleSlash` | 1 |
-| `LucianCave` | 2 |
-| `RiojiCat` | 1 |
-| `ScottSaveYourself` | 1 |
-| `WilliamDoubleDeath` | 1 |
-| `WilliamZombie` | 2 |
-
-You'll set this name in the next step.
-
-### Step 3 — Switch the launcher to single-game mode
-
-The Chromium base starts a graphical session that runs `launcher.sh` (the menu launcher). To boot into one game instead, you point that session at the single-game launcher and tell it which game to run.
-
-Edit the file that starts the graphical session. The setup script wrote it at `~/.xinitrc`:
-
-```bash
-nano ~/.xinitrc
-```
-
-!!! note "What this does"
-    Opens the `.xinitrc` file in a simple text editor. This file runs when the graphical session starts.
-
-Find the line that launches the menu launcher:
-
-```bash
-exec bash launcher.sh
-```
-
-and change it to launch the single-game launcher instead, with your game name set:
-
-```bash
-export SINGLE_GAME_NAME="ChrisVikingsOfFour"
-exec bash single-game-launcher.sh
-```
-
-(Replace `ChrisVikingsOfFour` with your game from the table above.) Save and exit (`Ctrl+O`, `Enter`, `Ctrl+X` in `nano`).
-
-!!! note "What this does"
-    Tells the graphical session to run the single-game launcher instead of the menu launcher, and sets which game it boots into.
-
-### Step 4 — Turn on the single-game reset service
-
-This flavor has its own reset-button service that restarts the current game when you press the reset button (instead of returning to a menu). Turn off the menu's reset service and turn on the single-game one:
-
-```bash
-sudo systemctl stop gpio-monitor
-sudo systemctl disable gpio-monitor
-sudo cp /home/pi/CreationStationArcade-src/gpio-monitor-single-game.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable gpio-monitor-single-game
-sudo systemctl start gpio-monitor-single-game
-```
-
-!!! note "What this does"
-    Stops and disables the menu's reset monitor, copies the single-game reset service into place, reloads the service list, then enables and starts the single-game reset monitor. Now the reset button restarts your one game.
-
-### Step 5 — (If using GPIO buttons) Enable the gamepad service
-
-If you set up with `--gpio-controllers`, make sure the GPIO gamepad service is on:
-
-```bash
-sudo systemctl enable gpio-gamepad
-sudo systemctl start gpio-gamepad
-```
-
-!!! note "What this does"
-    Turns on the GPIO virtual-gamepad service so your wired buttons work. Skip this if you're using USB gamepads.
-
-### Step 6 — (If using USB gamepads) Set up stable player assignments
-
-```bash
-sudo bash /home/pi/CreationStationArcade-src-run/setup-usb-controllers.sh
-```
-
-!!! note "What this does"
-    Maps each USB port to a fixed player number so player 1 is always player 1. Run this after your controllers are plugged in. Skip it if you're using GPIO buttons.
-
-### Step 7 — Reboot and play
-
-```bash
-sudo reboot
-```
-
-When the machine comes back up, it should boot straight into your chosen game. The reset button restarts the same game.
-
-## Changing the game later
-
-Edit `~/.xinitrc` again (Step 3) and change the `SINGLE_GAME_NAME` line to a different game name, then reboot.
-
-## Putting a new game on the arcade
-
-1. Export your game as a `.png` from the MakeCode Arcade editor, then upload it to the [PNG to JavaScript compiler](https://www.makecode.games/compilers) to get a `.js` file (keep the `.png` too — you need a matching image).
-2. Drop both files into the `games/` folder.
-3. Regenerate the game list:
+??? note "Manual Raspberry Pi installation"
+    The guided installer is the supported path. If you need to inspect or run the branch installer yourself:
 
     ```bash
-    bash games/refresh_games.sh
+    sudo apt update && sudo apt install -y git
+    git clone -b single-game-kiosk https://github.com/Kikketer/CreationStationArcade ~/CreationStationArcade-src
+    bash ~/CreationStationArcade-src/install/kiosk-setup.sh --single-game --game=AndyPaddleTheRiver
     ```
 
-    !!! note "What this does"
-        Rebuilds `games.json` from the files in `games/`.
+    Add `--gpio-controllers` if player controls are wired to GPIO. Replace `AndyPaddleTheRiver` with one of the `.js` game names in the branch's `games/` folder.
 
-4. Update `SINGLE_GAME_NAME` in `~/.xinitrc` (Step 3) to the new game's name.
-5. Save the change to the project and upload it (push it through git), then reboot. The launcher pulls the latest code on boot and syncs it into the runtime folder.
+## Load a game from USB media
+
+### Step 1 — Compile the game
+
+1. Export your game from the MakeCode Arcade editor as a `.png`.
+2. Upload that PNG to the [PNG to JavaScript compiler](https://www.makecode.games/compilers).
+3. Download the compiled `.js` file.
+
+For floppy disks, gzip the file first so more games fit:
+
+```bash
+gzip -k MyGame.js
+```
+
+That creates `MyGame.js.gz`. A 1.44 MB floppy can usually hold a compressed MakeCode game of roughly 3 MB.
+
+### Step 2 — Put it on the disk
+
+Either of these layouts works:
+
+```text
+MyGame.js              or             arcade-games/
+MyGame.png  (optional)                    MyGame.js
+MyGame.gif  (optional)                    MyGame.png
+MyGame.json (optional)                    MyGame.json
+```
+
+The `.png`/`.gif` cover and `.json` metadata are optional sidecars with the same base filename. If several games are present, the newest `.js` or `.js.gz` file wins.
+
+### Step 3 — Insert it and press reset
+
+USB floppy drives do **not** tell Linux when a disk was inserted, so the cabinet does not continuously scan the drive. Instead:
+
+1. Insert the disk.
+2. Press the cabinet reset button.
+3. The screen shows **READING DISK** while the game is copied.
+4. The new game launches.
+
+Behind the scenes, the loader:
+
+- checks whether the disk contains a different or newer game;
+- validates that the file really looks like a compiled MakeCode game;
+- copies it into `~/arcade-games` on the cabinet;
+- records it in `~/arcade-games/.active-game`;
+- launches it instead of the previous game.
+
+The active cartridge persists across reboots. Pressing reset with no disk, an unreadable disk, or the same game is just a normal game restart.
+
+### Updating the same game
+
+Build the game again, replace the file on the disk, insert it, and press reset. The loader compares file identity and modification time so re-inserting the exact same disk does not reinstall it, but a newer build does.
+
+### Using a regular USB stick instead of a floppy
+
+USB floppy drives are auto-detected as cartridge drives. Ordinary USB sticks are not, because the loader cannot reliably tell which removable device is meant to be the cartridge drive.
+
+Advanced setups can pin one physical stick in `/etc/arcade-usb-update.conf`:
+
+```bash
+FLOPPY_DEV="/dev/disk/by-id/usb-your-stick-id"
+```
+
+Use the stable partition name from `ls -l /dev/disk/by-id/` — usually the entry ending in `-part1` when the stick is partitioned. After that, the stick is read the same way as a floppy: insert it, then press reset. This is optional; the normal supported cartridge path is a USB floppy drive.
+
+## Reset button behavior
+
+On the Raspberry Pi cartridge setup, wire the reset button between **GPIO 4** and ground. Pressing it:
+
+1. Checks for a new cartridge.
+2. Restarts controller support.
+3. Syncs any branch updates in the background.
+4. Loads the new cartridge, or restarts the current game if no new cartridge is present.
 
 ## If something goes wrong
 
-### The game won't start
+### The disk is ignored
 
-Check the arcade log for clues:
-
-```bash
-tail -20 /home/pi/arcade.log
-```
-
-!!! note "What this does"
-    Prints the last 20 lines of the arcade's log file, which usually says why a launch failed (missing game file, Chromium not found, etc.).
-
-Verify the game file actually exists:
+Check the arcade log:
 
 ```bash
-ls /home/pi/CreationStationArcade-src-run/games/YourGameName.js
+tail -50 ~/arcade.log
 ```
 
-!!! note "What this does"
-    Checks that the `.js` file for your game is in the runtime games folder. If it's missing, the game name in `SINGLE_GAME_NAME` is probably spelled wrong, or the file wasn't synced — reboot once more to let the background update pull it.
+Look for `disk-load:` and `usb-update:` lines. Common causes are:
 
-### The reset button doesn't restart the game
+- no `.js` or `.js.gz` file at the disk root or inside `arcade-games/`;
+- the file is too small or is not really a compiled MakeCode game;
+- the same game is already active;
+- a regular USB stick is being used without the `FLOPPY_DEV` pin;
+- the reset button is not wired to GPIO 4 or the monitor service is not running.
 
-Check the single-game reset service:
+Check the reset monitor with:
 
 ```bash
 sudo systemctl status gpio-monitor-single-game
 ```
 
-!!! note "What this does"
-    Shows whether the single-game reset monitor is running. If it's failed or inactive, try `sudo systemctl restart gpio-monitor-single-game`, or reboot.
+### The game does not boot
 
-### USB controllers aren't working
-
-```bash
-sudo systemctl status gpio-gamepad
-ls /dev/input/js*
-```
-
-!!! note "What this does"
-    The first command checks the GPIO gamepad service status (only relevant if you use GPIO buttons). The second lists the joystick devices the system sees. If nothing appears, try a different USB port or cable, then re-run the USB controller setup from Step 6.
-
-### I want to switch back to the menu version
-
-Revert Step 3 (change `~/.xinitrc` back to `exec bash launcher.sh`), then re-enable the menu's reset service:
+Confirm which cartridge is active:
 
 ```bash
-sudo systemctl stop gpio-monitor-single-game
-sudo systemctl disable gpio-monitor-single-game
-sudo systemctl enable gpio-monitor
-sudo systemctl start gpio-monitor
+cat ~/arcade-games/.active-game
+ls ~/arcade-games
 ```
 
-!!! note "What this does"
-    Turns the single-game reset monitor back off and turns the menu reset monitor back on, so the reset button returns you to the menu instead of restarting one game.
+The active name should have a matching `.js` file. A keyboard and second virtual terminal (`Ctrl+Alt+F2`) are useful for this kind of repair.
 
-### I need a normal prompt to fix something
+### I want a menu instead
 
-Log in as a different user (if you made an admin account), or switch to a second virtual terminal with `Ctrl+Alt+F2`. The runtime folder is at `/home/pi/CreationStationArcade-src-run` and the source folder is at `/home/pi/CreationStationArcade-src`.
+Use the [Chromium Kiosk (Adaptive Menu)](chromium-kiosk.md) flavor. You do not need to decide how many games it will eventually hold: one game direct-boots, and adding a second game enables the menu automatically.

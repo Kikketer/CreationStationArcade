@@ -18,7 +18,7 @@ It's the best choice if you:
     The `Game` binary is a 64-bit (`aarch64`) program. The original Pi Zero and Pi 1 are **not** supported because they're 32-bit only. Use a 64-bit OS on a Pi 3/4/5/Zero 2 W, or a 64-bit PC.
 
 !!! tip "Want a menu, or a browser-based game?"
-    This flavor has no menu and no browser. For a menu of games on a Pi 5/PC, use [Chromium Kiosk (Menu)](chromium-kiosk.md). For a single game in a browser, use [Chromium Single-Game](single-game-kiosk.md).
+    This flavor has no menu and no browser. For a menu of games on a Pi 5/PC, use [Chromium Kiosk (Adaptive Menu)](chromium-kiosk.md). For a single game in a browser, use [Chromium Single-Game](single-game-kiosk.md).
 
 ## What you'll need
 
