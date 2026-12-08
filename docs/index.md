@@ -2,7 +2,7 @@
 
 Creation Station Arcade turns a small computer (usually a Raspberry Pi) into a dedicated arcade cabinet that boots straight into games you make with [MakeCode Arcade](https://makecode.com/arcade).
 
-You build a game in MakeCode Arcade in your browser, export it, drop the file onto the arcade, and reboot. The arcade boots up, hides all the normal computer stuff, and shows only your game on the screen. Plug in a USB gamepad or wire up arcade buttons, and you've got a real arcade machine.
+You build a game in MakeCode Arcade in your browser, export it, and load it onto the arcade — usually with a USB stick or cartridge, often without rebooting. The arcade boots up, hides all the normal computer stuff, and shows only your game on the screen. Plug in a USB gamepad or wire up arcade buttons, and you've got a real arcade machine.
 
 !!! success "Start here: the guided installer"
     The easiest installation path is the [Guided Installer](guided-installer.md). It detects your machine, asks plain questions, recommends a flavor, and handles the branch selection behind the scenes:
@@ -12,7 +12,7 @@ You build a game in MakeCode Arcade in your browser, export it, drop the file on
     ```
 
 !!! success "Our recommended setup: an older x86 PC running Chromium"
-    The best, go-forward configuration is an **older x86 desktop or mini PC** running one of the Chromium flavors ([menu](chromium-kiosk.md) or [single-game](single-game-kiosk.md)) with **USB controllers**. Even modest machines run MakeCode games in Chromium just fine — our slowest tested box that runs well is an **Intel Core i3-8100 with UHD 630 graphics and 8 GB of RAM**, the kind of office PC you can find used for very little.
+    The best, go-forward configuration is an **older x86 desktop or mini PC** running the [adaptive Chromium flavor](chromium-kiosk.md) with **USB controllers**. Even modest machines run MakeCode games in Chromium just fine — our slowest tested box that runs well is an **Intel Core i3-8100 with UHD 630 graphics and 8 GB of RAM**, the kind of office PC you can find used for very little.
 
     If you insist on **GPIO-wired buttons**, a **Raspberry Pi 5 with Chromium** is a good bet.
 
@@ -39,9 +39,9 @@ The six flavors:
 | --- | --- | --- | --- |
 | [ELF Menu Arcade](elf-menu.md) | Raspberry Pi 3 | Yes — a menu of games | Raw `.elf` files (the "close to what MakeCode intended" path) |
 | [Pi 3 / Pi Zero Single-Game ELF](pi3-elf-kiosk.md) | Raspberry Pi 3 or Pi Zero | No — one game only | A single raw `.elf` file |
-| [Chromium Kiosk (Menu)](chromium-kiosk.md) | An older x86 PC (recommended) or a Raspberry Pi 5 | Yes — a menu of games | Games in a fullscreen Chromium browser |
-| [Chromium Single-Game](single-game-kiosk.md) | An older x86 PC (recommended) or a Raspberry Pi 5 | No — one game only | One game in a fullscreen Chromium browser |
-| [Multi-Native Arcade](multi-native-arcade.md) | 64-bit Raspberry Pi weaker than a Pi 5 (3/4/Zero 2 W) | Yes — a menu of games | Native `Game` programs (no browser) |
+| [Chromium Kiosk (Adaptive Menu)](chromium-kiosk.md) | An older x86 PC (recommended) or a Raspberry Pi 5 | Adaptive — direct boot with one game, menu with two or more | Games in one fullscreen Chromium browser window |
+| [Chromium Single-Game](single-game-kiosk.md) | Raspberry Pi 5 for the full cartridge setup | No — one cartridge-style game at a time | One game in a fullscreen Chromium browser |
+| [Multi-Native Arcade](multi-native-arcade.md) | 64-bit Raspberry Pi weaker than a Pi 5 (3/4/Zero 2 W) | Adaptive — direct boot with one game, menu with two or more | Native `Game` programs (no browser) |
 | [Native Application Single-Game](single-native-arcade.md) | 64-bit Raspberry Pi weaker than a Pi 5 (3/4/Zero 2 W) | No — one game only | A native `Game` program (no browser) |
 
 ## How these guides are written
