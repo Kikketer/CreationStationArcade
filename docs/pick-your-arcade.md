@@ -7,10 +7,12 @@ Not sure which flavor of Creation Station Arcade to build? You usually do not ne
 
 ## The short version
 
-!!! question "Do you want a menu of games, or just one game?"
+!!! question "Do you want a game library, or a strict one-cartridge console?"
 
-    - **A menu of games** → you want one of the three "menu" flavors below.
-    - **Just one game** (a dedicated cabinet for a single game) → you want one of the three "single-game" flavors below.
+    - **A game library** → use one of the menu flavors below. The Chromium and multi-native menu flavors are adaptive: exactly one playable game direct-boots, and adding a second game turns the menu on automatically.
+    - **A strict dedicated/console experience** (never show a menu, restart or swap one cartridge-style game) → use one of the single-game flavors below.
+
+    In practice, most new Chromium cabinets should use the adaptive menu flavor even if they currently have only one game.
 
 !!! question "Which computer are you using?"
 
@@ -34,16 +36,17 @@ Start here
    ├── Got a Raspberry Pi 3 or Pi Zero and want ONE game?
    │      → Pi 3 / Pi Zero Single-Game ELF  ... [pi3-elf-kiosk.md]
    │
-   ├── Got a Raspberry Pi 5 or an x86 PC and want a MENU of games
-   │   running the full MakeCode simulator? (recommended)
-   │      → Chromium Kiosk (Menu)  ........ [chromium-kiosk.md]
+   ├── Got a Raspberry Pi 5 or an x86 PC and want a game library
+   │   running the full MakeCode simulator? (recommended; direct-boots
+   │   automatically when only one game is installed)
+   │      → Chromium Kiosk (Adaptive Menu)  [chromium-kiosk.md]
    │
-   ├── Got a 64-bit Pi weaker than a Pi 5 and want a MENU
-   │   of games without a browser?
+   ├── Got a 64-bit Pi weaker than a Pi 5 and want a game library
+   │   without a browser? (also adaptive one-game/menu)
    │      → Multi-Native Arcade  .......... [multi-native-arcade.md]
    │
-   ├── Got a Raspberry Pi 5 (or a PC) and want ONE game,
-   │   and you're fine running it in a browser?
+   ├── Got a Raspberry Pi 5 and want a strict cartridge console
+   │   with no menu, running the game in Chromium?
    │      → Chromium Single-Game  ......... [single-game-kiosk.md]
    │
    └── Got a 64-bit Pi weaker than a Pi 5 (3/4/Zero 2 W)
@@ -76,5 +79,5 @@ So:
 If you just want the simplest possible first arcade:
 
 - You have a **Pi 3 or Pi Zero** and specifically want the legacy raw-ELF path → [ELF Menu Arcade](elf-menu.md) or the manual single-game ELF guide.
-- You have a **Pi 5** → [Chromium Kiosk (Menu)](chromium-kiosk.md). It gives you a menu of games and uses the full MakeCode simulator in the browser.
-- You have (or can find) an **older x86 PC** → [Chromium Kiosk (Menu)](chromium-kiosk.md) with USB controllers. This is our recommended setup.
+- You have a **Pi 5** → [Chromium Kiosk (Adaptive Menu)](chromium-kiosk.md). It uses the full MakeCode simulator in the browser, direct-boots one game, and grows into a menu when you add more.
+- You have (or can find) an **older x86 PC** → [Chromium Kiosk (Adaptive Menu)](chromium-kiosk.md) with USB controllers. This is our recommended setup.

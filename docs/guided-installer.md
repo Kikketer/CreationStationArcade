@@ -15,7 +15,6 @@ The installer does not flash or install the operating system. Start with a machi
 
 Use the operating-system instructions in the flavor guides if you are not sure which OS image to pick.
 
-
 !!! danger "Dedicated machine required"
     Use this only on an empty machine or fresh OS install that will become a dedicated arcade cabinet. The installer changes boot behavior, autologin, packages, device rules, and startup services. It is not for a machine you use for everyday work or personal files.
 
@@ -35,7 +34,7 @@ The exact questions depend on the machine. Usually you will see:
 
 1. **Cabinet report** — confirms the detected machine, operating system, architecture, and user.
 2. **Engine choice** — Chromium or Native Application where both are possible. The installer recommends Chromium when the machine has about 4 GB of RAM or more, and Native Application below that.
-3. **Cabinet style** — a menu of games or one dedicated game.
+3. **Cabinet style** — a game library or one strict dedicated/cartridge-style game. The Chromium library choice is adaptive: one installed game direct-boots, and adding a second game enables the menu automatically.
 4. **Controls** — USB controllers or GPIO-wired arcade buttons on a Raspberry Pi.
 5. **Game selection** — for single-game flavors, the installer lists the games included in that branch and lets you pick one.
 6. **Build sheet** — a final confirmation before changing the system.
@@ -56,13 +55,13 @@ For a native **menu** cabinet, include the compiled menu project. It must instal
 
 ## What it chooses
 
-| Detected machine | Menu choice | Single-game choice |
+| Detected machine | Game-library choice | Strict single-game choice |
 | --- | --- | --- |
-| x86-64 Debian/Ubuntu PC | Chromium or Native Application; Chromium is recommended with about 4 GB+ RAM | Same engine choices |
-| Raspberry Pi 5 | Chromium or Native Application on a 64-bit OS; Chromium is normally recommended | Same engine choices |
-| Raspberry Pi 4, 64-bit OS | Chromium or Native Application; recommendation follows the 4 GB memory rule | Same engine choices |
+| x86-64 Debian/Ubuntu PC | Adaptive Chromium or Native Application; Chromium is recommended with about 4 GB+ RAM | Same engine choices |
+| Raspberry Pi 5 | Adaptive Chromium or Native Application on a 64-bit OS; Chromium is normally recommended | Same engine choices |
+| Raspberry Pi 4, 64-bit OS | Adaptive Chromium or Native Application; recommendation follows the 4 GB memory rule | Same engine choices |
 | Raspberry Pi 4/5, 32-bit OS | Chromium only because Native Applications need a 64-bit OS | Chromium only |
-| Pi 3 / Zero 2 W, 64-bit OS | Chromium or Native Application; Native Application is normally recommended | Same engine choices |
+| Pi 3 / Zero 2 W, 64-bit OS | Adaptive Chromium or Native Application; Native Application is normally recommended | Same engine choices |
 | Pi 3 / Zero / Zero 2 W, 32-bit OS | Not supported by the guided installer | Not supported by the guided installer |
 
 The legacy ELF branches still exist for hand-built, MakeCode-style Pi images, but the guided installer no longer installs ELF flavors. The branches it uses are implementation details: `chromium-kiosk`, `single-game-kiosk`, `single-native-arcade`, or `multi-native-arcade`.
@@ -90,7 +89,6 @@ Useful files after installation:
 - Branch installer log: usually `~/arcade-setup.log` or `~/arcade.log`
 - Source checkout: usually `~/CreationStationArcade-src` for Chromium flavors or `~/CreationStationArcade` for Native Application flavors
 
-
 ## USB controller calibration
 
 For Chromium and Native Application USB cabinets, the installer offers a guided calibration step after the system install. It prompts for each player and each control:
@@ -105,10 +103,12 @@ The wizard writes `/etc/arcade-controller-map.json` and enables the `arcade-inpu
 
 The calibration layer supports up to four players. Reset is engine-specific: Chromium receives the standard gamepad Select/Start exit controls, the legacy ELF USB bridge receives its joystick reset button, and Native receives a small virtual-keyboard `r` press because the Native runtime's gamepad path does not define a reset button.
 
+On later installer runs, a valid saved calibration is kept automatically. The installer repairs missing calibration support if needed, makes sure `arcade-input-remap.service` is active, and does not ask the USB port-locking questions again.
+
 !!! warning "Calibration grabs and hides the selected input device"
     Do not calibrate using the keyboard you still need to administer the machine. Once the service starts, calibrated devices are grabbed and hidden from games so they do not appear as extra dormant controllers. Use the real cabinet buttons/encoder. Stop `arcade-input-remap.service` if you need the device back; stopping the service restores normal device permissions.
 
-To re-run calibration later, use the guided installer again or run the helper as root, then restart the service:
+To re-run calibration later, run the helper as root, then restart the service:
 
 ```bash
 sudo systemctl stop arcade-input-remap.service
@@ -118,11 +118,25 @@ sudo systemctl restart arcade-input-remap.service
 
 Replace `2` with the number of physical control positions on the cabinet.
 
+## Loading games after installation
+
+USB loading depends on the flavor:
+
+| Flavor | Media format | How it loads |
+| --- | --- | --- |
+| Adaptive Chromium | `.js` plus optional `.png`/`.gif`/`.json`, loose or in `arcade-games/` | Plug in a FAT32 USB stick; files install within seconds with no reboot. One playable game direct-boots; two or more use the menu. |
+| Chromium cartridge console | `.js` or `.js.gz` at the media root or in `arcade-games/` | On Raspberry Pi, insert the USB floppy/disk and press reset. The cabinet shows `READING DISK`, installs the newest game, and keeps it active across reboots. |
+| Native menu/single-game | `.tar.gz` from the PNG to Desktop compiler | Plug in the USB stick; the archive is validated, extracted, and started without rebooting. |
+| ELF flavors | `.elf` files in the git checkout | Updates are pulled and copied during boot; this path is reboot-based, not live USB loading. |
+
+The detailed media layouts and troubleshooting steps are in each flavor guide.
+
 ## Current limits
 
 - Raspberry Pi Chromium installers still expect the `pi` user. The single-game Chromium branch also expects `pi` on x86 because its runtime paths are still hard-coded. The installer stops with a clear message if another user selects one of those flavors.
 - The legacy ELF runtime is not installed by this guided installer. Use the manual ELF guides only for the raw Pi-zero-style setup they were designed for.
 - The installer cannot flash the OS, physically wire controls, or compile games for you.
 - Native support depends on archives built for the correct architecture: `arm64` for 64-bit Pi boards, `x86-64` for PCs.
-- USB controller setup maps physical USB ports to stable player numbers. The optional calibration wizard additionally translates cabinet inputs into standard virtual gamepads for up to four players. MakeCode games own their logical button meanings; this is cabinet input alignment, not per-game remapping.
+- USB controller calibration translates cabinet inputs into standard virtual gamepads for up to four players. MakeCode games own their logical button meanings; this is cabinet input alignment, not per-game remapping.
 - The virtual-gamepad calibration layer is validated with Linux virtual input devices and Chromium's standard Gamepad API mapping, but it still needs validation on physical cabinet hardware before being treated as production-proven. It requires the Linux `uhid` kernel module, plus `uinput` for Native reset keyboards; the installer loads both automatically where the distribution provides them.
+- The Chromium cartridge loader is currently wired for the Raspberry Pi single-game setup. On x86, prefer the adaptive Chromium flavor.

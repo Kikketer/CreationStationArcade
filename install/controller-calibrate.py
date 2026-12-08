@@ -178,7 +178,9 @@ def main():
         return 2
 
     print("\n=== Controller calibration ===")
-    print("Use the actual cabinet controls. Escape skips one input; lowercase f finishes early.")
+    print("Use the actual cabinet controls. For each player, calibration asks for:")
+    print("up, down, left, right, A, B, then reset/exit.")
+    print("Escape skips one input; lowercase f finishes early.")
     print("Keyboards, keyboard encoders, joystick buttons, and joystick axes are supported.")
 
     old = set_cbreak(fd_tty)

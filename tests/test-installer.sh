@@ -301,6 +301,129 @@ test_dry_run_cli() {
     esac
 }
 
+write_controller_fixture() {
+    local dir="$1"
+    mkdir -p "$dir/support" "$dir/systemd" "$dir/udev" "$dir/bin"
+    cat > "$dir/map.json" <<'EOF'
+{"players":[{"player":1,"controls":{"a":{"device":"/dev/input/event1","type":"key","code":304}}}]}
+EOF
+    : > "$dir/support/controller-calibrate.py"
+    : > "$dir/support/arcade-input-remap.py"
+    chmod +x "$dir/support/controller-calibrate.py" "$dir/support/arcade-input-remap.py"
+    : > "$dir/systemd/arcade-input-remap.service"
+    : > "$dir/udev/99-creation-station-controllers.rules"
+
+    local real_python
+    real_python="$(command -v python3)"
+    cat > "$dir/bin/python3" <<EOF
+#!/bin/sh
+if [ "\${1:-}" = "-c" ]; then
+    exit 0
+fi
+exec "$real_python" "\$@"
+EOF
+    chmod +x "$dir/bin/python3"
+
+    CONTROLLER_MAP_FILE="$dir/map.json"
+    CONTROLLER_SUPPORT_DIR="$dir/support"
+    CONTROLLER_SERVICE_FILE="$dir/systemd/arcade-input-remap.service"
+    CONTROLLER_UDEV_RULE_FILE="$dir/udev/99-creation-station-controllers.rules"
+}
+
+test_controller_calibration_validity() {
+    local dir="$TMP/controller-validity"
+    mkdir -p "$dir"
+
+    CONTROLLER_MAP_FILE="$dir/map.json"
+    cat > "$CONTROLLER_MAP_FILE" <<'EOF'
+{"players":[{"player":1,"controls":{"a":{"device":"/dev/input/event1","type":"key","code":304}}}]}
+EOF
+    if controller_calibration_valid; then
+        pass "accepts a saved controller calibration with controls"
+    else
+        fail "accepts a saved controller calibration with controls"
+    fi
+
+    cat > "$CONTROLLER_MAP_FILE" <<'EOF'
+{"players":[{"player":1,"controls":{}}]}
+EOF
+    if controller_calibration_valid; then
+        fail "rejects an empty controller calibration"
+    else
+        pass "rejects an empty controller calibration"
+    fi
+}
+
+prepare_existing_controller_test() {
+    local dir="$1"
+    write_controller_fixture "$dir"
+    CONTROL_MODE=usb
+    DRY_RUN=0
+    ASSUME_YES=0
+    ENGINE=chromium
+    INSTALL_LOG="$dir/install.log"
+    : > "$INSTALL_LOG"
+    : > "$dir/asks.log"
+    : > "$dir/steps.log"
+
+    ask_yes_no() {
+        printf '%s\n' "$1" >> "$dir/asks.log"
+        return 1
+    }
+    ask_choice() {
+        printf '%s\n' "$2" >> "$dir/asks.log"
+        printf -v "$1" '%s' "$3"
+    }
+    run_step() {
+        printf '%s\n' "$1" >> "$dir/steps.log"
+    }
+    sudo() {
+        return 0
+    }
+    sleep() {
+        return 0
+    }
+}
+
+test_existing_controller_calibration_skips_prompts() {
+    local dir="$TMP/controller-existing"
+    mkdir -p "$dir"
+    prepare_existing_controller_test "$dir"
+
+    local old_path="$PATH"
+    PATH="$dir/bin:$PATH"
+    local output=""
+    output="$(run_controller_setup 2>&1)"
+    PATH="$old_path"
+
+    if [ ! -s "$dir/asks.log" ] && [ ! -s "$dir/steps.log" ]; then
+        pass "existing controller calibration skips setup questions and reinstallation"
+    else
+        printf 'asks: %s\nsteps: %s\noutput: %s\n' "$(cat "$dir/asks.log")" "$(cat "$dir/steps.log")" "$output" >&2
+        fail "existing controller calibration skips setup questions and reinstallation"
+    fi
+}
+
+test_existing_controller_calibration_repairs_missing_support() {
+    local dir="$TMP/controller-repair"
+    mkdir -p "$dir"
+    prepare_existing_controller_test "$dir"
+    rm -f "$CONTROLLER_SERVICE_FILE"
+
+    local old_path="$PATH"
+    PATH="$dir/bin:$PATH"
+    local output=""
+    output="$(run_controller_setup 2>&1)"
+    PATH="$old_path"
+
+    if [ ! -s "$dir/asks.log" ] && grep -q 'Repairing controller calibration support' "$dir/steps.log"; then
+        pass "existing controller calibration repairs support without asking again"
+    else
+        printf 'asks: %s\nsteps: %s\noutput: %s\n' "$(cat "$dir/asks.log")" "$(cat "$dir/steps.log")" "$output" >&2
+        fail "existing controller calibration repairs support without asking again"
+    fi
+}
+
 test_classify_machine
 test_flavor_map
 test_detect_x86
@@ -312,6 +435,9 @@ test_extract_native_archive
 test_x86_single_game_xinitrc
 test_native_x86_patch_is_restored
 test_dry_run_cli
+test_controller_calibration_validity
+test_existing_controller_calibration_skips_prompts
+test_existing_controller_calibration_repairs_missing_support
 
 printf '\n%d tests run, %d failed\n' "$TESTS_RUN" "$TESTS_FAILED"
 [ "$TESTS_FAILED" -eq 0 ]
