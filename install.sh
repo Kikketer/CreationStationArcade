@@ -13,6 +13,10 @@ set -Eeuo pipefail
 CSA_VERSION="0.2.0"
 CSA_REPO_URL="https://github.com/Kikketer/CreationStationArcade.git"
 CSA_RAW_BASE="https://raw.githubusercontent.com/Kikketer/CreationStationArcade/main"
+CONTROLLER_MAP_FILE="${CSA_CONTROLLER_MAP_FILE:-/etc/arcade-controller-map.json}"
+CONTROLLER_SUPPORT_DIR="${CSA_CONTROLLER_SUPPORT_DIR:-/usr/local/lib/creation-station-arcade}"
+CONTROLLER_SERVICE_FILE="${CSA_CONTROLLER_SERVICE_FILE:-/etc/systemd/system/arcade-input-remap.service}"
+CONTROLLER_UDEV_RULE_FILE="${CSA_CONTROLLER_UDEV_RULE_FILE:-/etc/udev/rules.d/99-creation-station-controllers.rules}"
 
 ASSUME_YES=0
 DRY_RUN=0
@@ -421,8 +425,9 @@ prompt_controller_plugin() {
 
 ${C_YELLOW}${C_BOLD}CONTROLLER CHECK${C_RESET}
   Plug every USB controller or encoder into the physical USB port where it
-  will stay. Those physical ports are what the cabinet uses to decide who is
-  Player 1, Player 2, and so on.
+  will stay. Calibration uses those physical ports to recognize the controls
+  after reboot; during calibration you choose which control panel is Player 1,
+  Player 2, and so on.
 EOF
     if ! ask_yes_no "Are the USB controllers plugged into their final ports now" "y"; then
         warn "Continuing, but controller setup may find no devices. You can run it again after plugging them in."
@@ -490,9 +495,69 @@ for fd in devices:
 CSA_PY
 }
 
+controller_calibration_valid() {
+    [ -f "$CONTROLLER_MAP_FILE" ] || return 1
+    python3 - "$CONTROLLER_MAP_FILE" <<'CSA_PY'
+import json
+import sys
+
+try:
+    with open(sys.argv[1], encoding="utf-8") as f:
+        data = json.load(f)
+except (OSError, json.JSONDecodeError):
+    sys.exit(1)
+
+players = data.get("players")
+if not isinstance(players, list):
+    sys.exit(1)
+sys.exit(0 if any(player.get("controls") for player in players if isinstance(player, dict)) else 1)
+CSA_PY
+}
+
+controller_support_installed() {
+    [ -x "$CONTROLLER_SUPPORT_DIR/controller-calibrate.py" ] &&
+        [ -x "$CONTROLLER_SUPPORT_DIR/arcade-input-remap.py" ] &&
+        [ -f "$CONTROLLER_SERVICE_FILE" ] &&
+        [ -f "$CONTROLLER_UDEV_RULE_FILE" ] &&
+        python3 -c 'import evdev' >/dev/null 2>&1
+}
+
+ensure_controller_remapper_active() {
+    sudo systemctl daemon-reload
+    sudo systemctl enable arcade-input-remap.service >/dev/null 2>&1 || true
+    sudo systemctl restart arcade-input-remap.service || return 1
+    sleep 1
+    sudo systemctl is-active --quiet arcade-input-remap.service
+}
+
+keep_existing_controller_calibration() {
+    info "  Existing controller calibration found at $CONTROLLER_MAP_FILE."
+    info "  Keeping that player mapping; controller setup will not ask again."
+    dim "  To recalibrate later, stop arcade-input-remap.service and rerun controller-calibrate.py manually."
+
+    if ! controller_support_installed; then
+        run_step "Repairing controller calibration support" install_controller_support
+    fi
+
+    if ensure_controller_remapper_active; then
+        info "  Existing calibrated input remapper is active."
+    else
+        warn "Existing calibration is saved, but the input remapper service is not active. Check: sudo systemctl status arcade-input-remap.service"
+    fi
+}
+
 run_controller_setup() {
     [ "$CONTROL_MODE" = "usb" ] || return 0
     [ "$DRY_RUN" != "1" ] || return 0
+
+    if controller_calibration_valid; then
+        keep_existing_controller_calibration
+        return 0
+    fi
+    if [ -e "$CONTROLLER_MAP_FILE" ]; then
+        warn "Existing controller calibration at $CONTROLLER_MAP_FILE is invalid or empty; guided calibration will replace it."
+    fi
+
     if [ "$ASSUME_YES" = "1" ]; then
         info "  Non-interactive mode: skipping controller calibration; run the installer again or the helper manually to calibrate."
         return 0
@@ -552,7 +617,7 @@ install_controller_support() {
     sudo apt-get update -y
     sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y python3-evdev
 
-    local support_dir="/usr/local/lib/creation-station-arcade"
+    local support_dir="$CONTROLLER_SUPPORT_DIR"
     local script_dir=""
     if [[ "${BASH_SOURCE[0]}" == */install.sh ]]; then
         script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || printf '')"
@@ -571,7 +636,7 @@ install_controller_support() {
 
     local unit
     unit="$(mktemp)"
-    cat > "$unit" <<'EOF'
+    cat > "$unit" <<EOF
 [Unit]
 Description=Creation Station Arcade calibrated input remapper
 
@@ -579,15 +644,15 @@ Description=Creation Station Arcade calibrated input remapper
 Type=simple
 ExecStartPre=-/sbin/modprobe uhid
 ExecStartPre=-/sbin/modprobe uinput
-ExecStart=/usr/bin/python3 /usr/local/lib/creation-station-arcade/arcade-input-remap.py
+ExecStart=/usr/bin/python3 $support_dir/arcade-input-remap.py
 Restart=always
 RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
 EOF
-    sudo cp "$unit" /etc/systemd/system/arcade-input-remap.service
-    sudo chmod 644 /etc/systemd/system/arcade-input-remap.service
+    sudo cp "$unit" "$CONTROLLER_SERVICE_FILE"
+    sudo chmod 644 "$CONTROLLER_SERVICE_FILE"
     rm -f "$unit"
 
     local rules
@@ -595,8 +660,8 @@ EOF
     cat > "$rules" <<EOF
 SUBSYSTEM=="input", ATTRS{name}=="Creation Station*", OWNER="$USER_NAME", MODE="0660"
 EOF
-    sudo cp "$rules" /etc/udev/rules.d/99-creation-station-controllers.rules
-    sudo chmod 644 /etc/udev/rules.d/99-creation-station-controllers.rules
+    sudo cp "$rules" "$CONTROLLER_UDEV_RULE_FILE"
+    sudo chmod 644 "$CONTROLLER_UDEV_RULE_FILE"
     rm -f "$rules"
     sudo udevadm control --reload-rules || true
     sudo systemctl daemon-reload
@@ -607,11 +672,8 @@ run_full_controller_calibration() {
     sudo systemctl stop arcade-input-remap.service 2>/dev/null || true
     printf '\n%sFollow the calibration prompts below.%s\n' "$C_BOLD" "$C_RESET"
     # shellcheck disable=SC2024 # The calibration helper must use the terminal, not the curl pipe.
-    if sudo env ARCADE_ENGINE="$ENGINE" python3 /usr/local/lib/creation-station-arcade/controller-calibrate.py "$player_count" /etc/arcade-controller-map.json < /dev/tty > /dev/tty 2>&1; then
-        sudo systemctl enable arcade-input-remap.service >/dev/null 2>&1 || true
-        sudo systemctl restart arcade-input-remap.service || true
-        sleep 1
-        if sudo systemctl is-active --quiet arcade-input-remap.service; then
+    if sudo env ARCADE_ENGINE="$ENGINE" python3 "$CONTROLLER_SUPPORT_DIR/controller-calibrate.py" "$player_count" "$CONTROLLER_MAP_FILE" < /dev/tty > /dev/tty 2>&1; then
+        if ensure_controller_remapper_active; then
             info "  Calibrated input remapper is active."
             return 0
         fi
