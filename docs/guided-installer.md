@@ -18,6 +18,12 @@ Use the operating-system instructions in the flavor guides if you are not sure w
 !!! danger "Dedicated machine required"
     Use this only on an empty machine or fresh OS install that will become a dedicated arcade cabinet. The installer changes boot behavior, autologin, packages, device rules, and startup services. It is not for a machine you use for everyday work or personal files.
 
+## Watch the setup first
+
+![Animated terminal walkthrough of the guided installer and controller calibration](media/guided-installer-walkthrough.webp)
+
+This example follows the recommended x86/Chromium path with two players. The opening installer screens are captured from a real dry run, and the controller prompts are captured from the real calibration helper with virtual cabinet controls; the long package-install wait is shortened so the whole flow fits in one loop.
+
 ## Run it
 
 Log in as the arcade user and run:
@@ -27,6 +33,8 @@ curl -fsSL https://raw.githubusercontent.com/Kikketer/CreationStationArcade/main
 ```
 
 Do **not** put `sudo` in front of it. The installer runs as the arcade user and asks for administrator access only when it needs to install packages or change boot settings.
+
+![Guided installer opening terminal screen](media/guided-installer-start.png)
 
 ## What it asks
 
@@ -40,6 +48,8 @@ The exact questions depend on the machine. Usually you will see:
 6. **Build sheet** — a final confirmation before changing the system.
 
 Long operations show a spinner and write details to `~/creation-station-installer.log`.
+
+![Guided installer cabinet build sheet confirmation](media/guided-installer-build-sheet.png)
 
 ## Native Application cabinets need game archives first
 
@@ -93,17 +103,23 @@ Useful files after installation:
 
 For Chromium and Native Application USB cabinets, the installer offers a guided calibration step after the system install. It prompts for each player and each control:
 
+![Controller calibration opening prompt](media/guided-installer-calibration-start.png)
+
 - up, down, left, right
 - A and B
 - reset/exit
 
 Press `Esc` to skip one control or `f` to finish early. This means a one-player cabinet does not have to step through controls for extra players.
 
+![Controller calibration asking for Player 1 buttons](media/guided-installer-calibration-buttons.png)
+
 The wizard writes `/etc/arcade-controller-map.json` and enables the `arcade-input-remap` systemd service. The service reads the configured physical inputs exclusively, hides those dormant physical controllers from games, and creates one Xbox-360-compatible virtual HID gamepad per calibrated player named `Creation Station Player 1`, `Creation Station Player 2`, and so on. Chromium, SDL/Native, and the ELF USB bridge can then use the same gamepad style they already understand, while the service translates each cabinet input into the correct player. The virtual devices use Linux UHID so Chromium sees the players as separate standard Gamepad API devices.
 
 The calibration layer supports up to four players. Reset is engine-specific: Chromium receives the standard gamepad Select/Start exit controls, the legacy ELF USB bridge receives its joystick reset button, and Native receives a small virtual-keyboard `r` press because the Native runtime's gamepad path does not define a reset button.
 
 On later installer runs, a valid saved calibration is kept automatically. The installer repairs missing calibration support if needed, makes sure `arcade-input-remap.service` is active, and does not ask the USB port-locking questions again.
+
+![Controller calibration saved after Player 2 inputs](media/guided-installer-calibration-saved.png)
 
 !!! warning "Calibration grabs and hides the selected input device"
     Do not calibrate using the keyboard you still need to administer the machine. Once the service starts, calibrated devices are grabbed and hidden from games so they do not appear as extra dormant controllers. Use the real cabinet buttons/encoder. Stop `arcade-input-remap.service` if you need the device back; stopping the service restores normal device permissions.
