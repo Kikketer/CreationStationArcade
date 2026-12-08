@@ -1,0 +1,5 @@
+# Regenerating the walkthrough also needs the OS package python3-uinput
+# when capturing live virtual-controller calibration frames.
+pillow
+pyte
+pexpect
