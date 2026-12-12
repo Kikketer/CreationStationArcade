@@ -11,7 +11,7 @@ Not sure which flavor of Creation Station Arcade to build? You usually do not ne
 
     - **A game library** → use one of the menu flavors below. The Chromium and multi-native menu flavors are adaptive: exactly one playable game direct-boots, and adding a second game turns the menu on automatically.
     - **A strict dedicated/console experience** (never show a menu, restart or swap one cartridge-style game) → use one of the single-game flavors below.
-    - **The most physical-console-like beta experience** (USB stick unloads when removed, floppy loads on reset) → use [NES Console](nes-console.md).
+    - **The most physical-console-like beta experience** (USB stick unloads when removed, floppy loads on reset and lasts until restart) → use [NES Console](nes-console.md).
 
     In practice, most new Chromium cabinets should use the adaptive menu flavor even if they currently have only one game.
 
