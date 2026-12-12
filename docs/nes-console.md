@@ -11,7 +11,7 @@ The NES Console flavor turns a small 64-bit computer into a cartridge-style game
 2. Plug in the stick, or insert the disk and press reset.
 3. The console loads that game.
 
-A **USB stick acts like a temporary cartridge**: removing the stick unloads the copied game and returns the console to its fallback controller-test game. A **floppy disk acts more like an installed cartridge**: the game is copied onto the console when you press reset and can stay there after the disk is removed, because USB floppy drives do not reliably tell Linux when a disk is ejected.
+A **USB stick acts like a temporary cartridge**: removing the stick unloads the copied game and returns the console to its fallback controller-test game. A **floppy disk acts like a session cartridge**: the game is copied onto the console when you press reset and can keep running after the disk is removed, but only until the console is shut down or restarted.
 
 Choose this flavor if you:
 
@@ -142,7 +142,7 @@ A USB floppy drive works differently because Linux does not reliably know when a
 3. Press the cabinet reset button.
 4. The console shows a short loading message, copies the game, and starts it.
 
-Unlike a USB stick game, a floppy-installed game is allowed to remain installed after the disk is removed. That is intentional: there is usually no dependable eject event to key automatic unloading from.
+Unlike a USB stick game, a floppy-installed game does not unload immediately when the disk is removed. USB floppy drives usually do not give Linux a dependable disk-eject event, so the copied game is allowed to keep running for the rest of that boot. When the console restarts — or is shut down and started again — the floppy copy is unloaded before the launcher chooses a game. If the disk is still inserted after the reboot, press reset to load it again.
 
 A reset press with no disk, the same disk, or no drive acts like a normal game restart.
 
@@ -205,7 +205,7 @@ For now, the practical design direction is:
 - Native games can be slower or less stable than the Chromium flavors.
 - Startup smoke tests do not prove deep gameplay compatibility.
 - USB auto-unload needs testing with real sticks and real cabinet power cycles.
-- Floppy games intentionally persist because disk ejection is not reliably visible.
+- Floppy games persist only for the current boot because disk ejection is not reliably visible; they are unloaded on the next boot.
 - There is no menu and no multi-game library.
 - System-update cartridges are a planned idea, not implemented yet.
 - The boot process is still Linux underneath; it is minimized and hidden, not truly instant-on bare metal.
