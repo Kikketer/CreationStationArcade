@@ -48,6 +48,53 @@ resolve_game() {
     echo "$name"
 }
 
+usb_source_present() {
+    local key prop value
+    key="$(cat "$1" 2>/dev/null)"
+    case "$key" in
+        usb-serial:*) prop="ID_SERIAL"; value="${key#usb-serial:}" ;;
+        fs-uuid:*) prop="ID_FS_UUID"; value="${key#fs-uuid:}" ;;
+        *) return 0 ;;  # test/dev fallback keys cannot be verified; leave the game alone
+    esac
+    [ -n "$value" ] || return 0
+    if udevadm info --export-db 2>/dev/null | grep -Fxq "E: $prop=$value"; then
+        return 0
+    fi
+    # USB enumeration can still be settling early in boot. Only pay this delay
+    # when the cartridge initially looks absent.
+    udevadm settle --timeout=3 >/dev/null 2>&1 || true
+    udevadm info --export-db 2>/dev/null | grep -Fxq "E: $prop=$value"
+}
+
+# A USB cartridge removed while the console was off leaves no udev remove event
+# behind. Before choosing the boot game, drop volatile copies whose source media
+# is not currently present. Floppy/manual games do not carry kind=usb and are
+# never touched here.
+cleanup_missing_usb_cartridge() {
+    local active dir name active_removed=0
+    active=""
+    [ -f "$ACTIVE_FILE" ] && active="$(head -n1 "$ACTIVE_FILE" | tr -cd 'A-Za-z0-9._-')"
+    for dir in "$GAMES_DIR"/*; do
+        [ -d "$dir" ] || continue
+        [ "$(cat "$dir/.usb-source-kind" 2>/dev/null)" = "usb" ] || continue
+        if ! usb_source_present "$dir/.usb-source-device-key"; then
+            name="$(basename "$dir")"
+            _log "USB cartridge for '$name' is absent at boot; unloading stale copy"
+            rm -rf "$dir"
+            [ "$name" = "$active" ] && active_removed=1
+        fi
+    done
+    if [ "$active_removed" = "1" ]; then
+        if [ -x "$GAMES_DIR/ControllerTest/Game" ] && [ -f "$GAMES_DIR/ControllerTest/libpxt.so" ]; then
+            echo "ControllerTest" > "$ACTIVE_FILE"
+        else
+            : > "$ACTIVE_FILE"
+        fi
+    fi
+}
+
+cleanup_missing_usb_cartridge
+
 GAME_NAME="$(resolve_game)"
 GAME_DIR="$GAMES_DIR/$GAME_NAME"
 if [ -z "$GAME_NAME" ] || [ ! -x "$GAME_DIR/Game" ] || [ ! -f "$GAME_DIR/libpxt.so" ]; then

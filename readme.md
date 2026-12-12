@@ -1,6 +1,6 @@
-# Creation Station Arcade — Single Native Kiosk
+# Creation Station Arcade — NES Console
 
-This branch (`single-native-arcade`) is a **minimal, single-game launcher** for the native MakeCode Arcade `Game` binary produced by the [PNG to Desktop compiler](https://www.makecode.games/compilers/desktop).
+This branch (`nes-console`) is a **minimal, cartridge-style launcher** for self-contained native MakeCode Arcade `Game` binaries produced by the [PNG to Desktop compiler](https://www.makecode.games/compilers/desktop). Each game carries its own runtime, so a game does not depend on a MakeCode runtime installed on the console.
 
 Do **not** merge this branch into `main` or any other kiosk branch. Each kiosk flavor is standalone.
 
@@ -52,7 +52,7 @@ For a Pi or similar ARM board that boots straight into the game:
 
    ```bash
    sudo apt update && sudo apt install -y git
-   git clone -b single-native-arcade https://github.com/Kikketer/CreationStationArcade /home/pi/CreationStationArcade
+   git clone -b nes-console https://github.com/Kikketer/CreationStationArcade /home/pi/CreationStationArcade
    cd /home/pi/CreationStationArcade
    sudo bash install/single-native-arcade-setup.sh --game=YourGame
    sudo reboot
@@ -127,7 +127,7 @@ To disable autolaunch for debugging, see `notes.md` or run `./toggle-arcade.sh d
 
    The archive contains `Game` and `libpxt.so`; both must stay in `games/SafeName/`.
 
-4. Commit and push the `single-native-arcade` branch (optional, but keeps the source of truth in git).
+4. Commit and push the `nes-console` branch (optional, but keeps the source of truth in git).
 5. For an arcade cabinet, re-run the installer and reboot:
 
    ```bash
@@ -142,7 +142,7 @@ To disable autolaunch for debugging, see `notes.md` or run `./toggle-arcade.sh d
 
 This branch has no menu. There are two ways to switch games:
 
-**USB stick (no keyboard / no SSH needed):** the installer sets up a udev rule + `arcade-usb-update@.service` so that inserting a USB drive containing a game installs it and reboots. Two ways to get a game on the stick:
+**USB stick (volatile cartridge):** the installer sets up udev rules so inserting a USB drive containing a game copies it onto the console and starts it. Removing that same USB stick unloads the game again: the running copy is stopped and the copied files are removed. Two ways to get a game on the stick:
 
 - **Just drop the `.tar.gz` on it** — the exact file the [PNG to Desktop compiler](https://www.makecode.games/compilers/desktop) downloads (e.g. `MyGame-arm64.tar.gz`) at the drive root. In Chrome/Edge you can even check "Write to a USB cartridge" on the compiler page and it writes the file straight to the stick for you.
 - **Or an extracted `arcade-game/` folder** at the drive root:
@@ -155,7 +155,7 @@ This branch has no menu. There are two ways to switch games:
     arcade.cfg   # optional — copied to /etc/arcade.cfg (GPIO buttons)
   ```
 
-The box extracts the archive, checks for `Game` + `libpxt.so`, names the game from the filename (a `name.txt` inside overrides it), installs it into `games/`, and reboots. Any drive without a game is ignored, and a binary built for the wrong architecture is refused, so a bad stick can't break the box. Progress is logged to `arcade.log` and the journal (`journalctl -u 'arcade-usb-update@*'`).
+The box extracts the archive, checks for `Game` + `libpxt.so`, names the game from the filename (a `name.txt` inside overrides it), copies it into `games/`, and switches to it without a reboot. Any drive without a game is ignored, and a binary built for the wrong architecture is refused, so a bad stick can't break the box. USB-stick copies are volatile: removing the stick unloads them, and the launcher also drops a stale USB copy at boot if the stick was removed while the console was off. Floppy-disk and manually installed games stay installed. Progress is logged to `arcade.log` and the journal (`journalctl -u 'arcade-usb-update@*'` / `journalctl -u 'arcade-usb-remove@*'`).
 
 **Floppy disk:** see [Floppy disks](#floppy-disks-insert-disk-press-reset) — insert the disk, press reset.
 
@@ -163,7 +163,7 @@ The box extracts the archive, checks for `Game` + `libpxt.so`, names the game fr
 
 ## Floppy disks (insert disk, press reset)
 
-A USB floppy drive works like a cartridge slot: put a disk in and press the cabinet reset button.
+A USB floppy drive works like a cartridge slot: put a disk in and press the cabinet reset button. Unlike USB-stick games, floppy-installed games are allowed to remain on the console because floppy drives do not reliably report disk ejection.
 
 - **New game on the disk:** the screen goes black with `READING DISK...` while the drive reads, then the new game starts.
 - **Same game, no disk, or no drive:** a normal soft reset of the current game.
@@ -174,7 +174,7 @@ USB floppy drives don't tell the system when a disk is inserted, so a disk is on
 
 - To use a specific drive instead of auto-detecting, set `FLOPPY_DEV="/dev/sda"` in `/etc/arcade-usb-update.conf`.
 - To turn floppy loading off, set `ARCADE_DISK_LOADER=""` for the launcher.
-- USB sticks still load as soon as they're plugged in.
+- USB sticks still load as soon as they're plugged in, and unload when removed.
 - USB floppy drives pull a lot of current when the disk spins up. A Pi 4/5 is fine; on a Pi 3 or Zero 2 W, use a powered USB hub if the drive won't spin.
 
 ## Kill or restart the game
@@ -207,6 +207,6 @@ On a machine with no config file (or no `/dev/gpiochip*`), GPIO input is simply 
 
 ## Branch safety
 
-- Do **not** merge `single-native-arcade` into `main`.
+- Do **not** merge `nes-console` into `main`.
 - Do **not** add a second game menu here. Multi-game selection belongs in a separate branch.
 - Keep this branch minimal: only the files required to clone, install, and boot one game.

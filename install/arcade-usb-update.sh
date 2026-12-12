@@ -14,6 +14,10 @@
 #                                        the one running, 1 otherwise
 # <dev> may also be an already-mounted directory (handy for testing).
 #
+# Source kind: regular USB sticks are volatile cartridge copies (removed again
+# when the stick is removed); floppy installs are allowed to remain because disk
+# eject is not reliably visible. arcade-disk-load.sh sets ARCADE_SOURCE_KIND=floppy.
+#
 # USB format — either of these at the drive root:
 #   *.tar.gz        — the archive straight from the PNG to Desktop compiler
 #                     (must contain Game + libpxt.so at any depth; an optional
@@ -52,6 +56,11 @@ ARCADE_USER_HOME="$(getent passwd "$ARCADE_USER" 2>/dev/null | cut -d: -f6)"
 [ -n "$ARCADE_USER_HOME" ] || ARCADE_USER_HOME="/home/$ARCADE_USER"
 
 LOG_FILE="${ARCADE_LOG:-$ARCADE_USER_HOME/arcade.log}"
+SOURCE_KIND="${ARCADE_SOURCE_KIND:-usb}"
+case "$SOURCE_KIND" in
+    usb|floppy) ;;
+    *) SOURCE_KIND=usb ;;
+esac
 MNT=/mnt/arcade-usb
 MOUNT_TRIES="${ARCADE_MOUNT_TRIES:-5}"
 LOCK_FILE="${ARCADE_LOCK_FILE:-/run/arcade-game-update.lock}"
@@ -124,6 +133,28 @@ CURRENT_ACTIVE=""
 if [ -z "$CURRENT_ACTIVE" ]; then
     CURRENT_ACTIVE="$(grep -oE 'SINGLE_GAME_NAME="[^"]*"' "$ARCADE_USER_HOME/.bash_profile" "$ARCADE_USER_HOME/.profile" 2>/dev/null | head -n1 | cut -d'"' -f2)"
 fi
+
+# Identifies the physical/media source well enough to match a later remove
+# event. Prefer the USB device serial; fall back to filesystem UUID, the device
+# node, or the test directory identity. The exact value only matters as a
+# stable pair between install and removal.
+source_device_key() {
+    if [ -b "$DEV" ]; then
+        local props serial fsuuid
+        props="$(udevadm info --query=property --name="$DEV" 2>/dev/null || true)"
+        serial="$(printf '%s\n' "$props" | sed -n 's/^ID_SERIAL=//p' | head -n1)"
+        fsuuid="$(printf '%s\n' "$props" | sed -n 's/^ID_FS_UUID=//p' | head -n1)"
+        if [ -n "$serial" ]; then
+            echo "usb-serial:$serial"
+        elif [ -n "$fsuuid" ]; then
+            echo "fs-uuid:$fsuuid"
+        else
+            echo "dev:$DEV"
+        fi
+    else
+        echo "dir:$(stat -c '%d:%i' "$DEV" 2>/dev/null || echo "$DEV")"
+    fi
+}
 
 # Identifies a source on the stick without reading its contents, so a slow
 # floppy only has to read its directory to tell whether the game changed.
@@ -300,6 +331,8 @@ find "$SRC" -mindepth 1 -maxdepth 1 ! -name Game ! -name libpxt.so ! -name name.
     ! -name '.*' -exec cp -a {} "$FINAL/" \; 2>/dev/null || true
 echo "$SRC_MTIME" > "$FINAL/.usb-source-mtime"
 echo "$SRC_ID" > "$FINAL/.usb-source-id"
+echo "$SOURCE_KIND" > "$FINAL/.usb-source-kind"
+source_device_key > "$FINAL/.usb-source-device-key"
 
 rm -rf "$DEST.old"
 [ -d "$DEST" ] && mv "$DEST" "$DEST.old"

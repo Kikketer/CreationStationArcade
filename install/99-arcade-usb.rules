@@ -2,3 +2,8 @@
 # systemd service that looks for arcade-game/ on the drive and installs it.
 # The device node (%k, e.g. sda1) is passed as the service instance.
 ACTION=="add", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_FS_USAGE}=="filesystem", TAG+="systemd", ENV{SYSTEMD_WANTS}+="arcade-usb-update@%k.service"
+
+# Removing a USB stick unloads only games that were installed from that same
+# stick. Floppy-installed and manually installed games are left alone by
+# arcade-usb-remove.sh.
+ACTION=="remove", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", ENV{ID_SERIAL}=="?*", TAG+="systemd", ENV{SYSTEMD_WANTS}+="arcade-usb-remove@%E{ID_SERIAL}.service"

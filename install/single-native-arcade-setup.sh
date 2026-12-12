@@ -247,8 +247,12 @@ fi
 log "Installing USB game-update support..."
 cp "$RUN_DIR/install/arcade-usb-update.sh" /usr/local/sbin/arcade-usb-update.sh
 chmod 755 /usr/local/sbin/arcade-usb-update.sh
+cp "$RUN_DIR/install/arcade-usb-remove.sh" /usr/local/sbin/arcade-usb-remove.sh
+chmod 755 /usr/local/sbin/arcade-usb-remove.sh
 cp "$RUN_DIR/install/arcade-usb-update@.service" /etc/systemd/system/arcade-usb-update@.service
 chmod 644 /etc/systemd/system/arcade-usb-update@.service
+cp "$RUN_DIR/install/arcade-usb-remove@.service" /etc/systemd/system/arcade-usb-remove@.service
+chmod 644 /etc/systemd/system/arcade-usb-remove@.service
 cp "$RUN_DIR/install/99-arcade-usb.rules" /etc/udev/rules.d/99-arcade-usb.rules
 chmod 644 /etc/udev/rules.d/99-arcade-usb.rules
 cat > /etc/arcade-usb-update.conf <<EOF

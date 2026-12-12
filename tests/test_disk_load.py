@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 UPDATER = ROOT / "install" / "arcade-usb-update.sh"
+REMOVER = ROOT / "install" / "arcade-usb-remove.sh"
 DISK_LOADER = ROOT / "install" / "arcade-disk-load.sh"
 # Any ELF built for this machine passes the updater's ELF + arch checks.
 HOST_ELF = shutil.which("true")
@@ -66,6 +67,11 @@ class DiskLoadTestCase(unittest.TestCase):
     def active_game(self):
         return (self.run_dir / ".active-game").read_text().strip()
 
+    def make_controller_test_valid(self):
+        controller = self.run_dir / "games" / "ControllerTest"
+        shutil.copy(HOST_ELF, controller / "Game")
+        shutil.copy(HOST_ELF, controller / "libpxt.so")
+
 
 class TestUsbUpdateCheck(DiskLoadTestCase):
     def test_empty_disk_has_nothing_new(self):
@@ -96,6 +102,91 @@ class TestUsbUpdateCheck(DiskLoadTestCase):
             f.unlink()
         self.write_game_tarball("Second", mtime=1_600_000_000)
         self.assertEqual(self.run_script(UPDATER, "--check", self.disk).returncode, 0)
+
+
+class TestUsbRemoval(DiskLoadTestCase):
+    def test_usb_game_is_recorded_as_volatile_and_removed_with_matching_source(self):
+        self.make_controller_test_valid()
+        self.write_game_tarball("StickGame", mtime=1_700_000_000)
+        self.assertEqual(self.run_script(UPDATER, self.disk).returncode, 0)
+        game_dir = self.run_dir / "games" / "StickGame"
+        self.assertEqual((game_dir / ".usb-source-kind").read_text().strip(), "usb")
+        self.assertEqual(self.active_game(), "StickGame")
+
+        game = subprocess.Popen(["sleep", "60"])
+        try:
+            self.pidfile.write_text(str(game.pid))
+            result = self.run_script(REMOVER, self.disk)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            for _ in range(50):
+                if game.poll() is not None:
+                    break
+                time.sleep(0.1)
+            self.assertIsNotNone(game.poll(), "running Game was not stopped")
+        finally:
+            game.kill()
+            game.wait()
+
+        self.assertFalse(game_dir.exists())
+        self.assertEqual(self.active_game(), "ControllerTest")
+
+    def test_exact_source_key_removes_game(self):
+        self.make_controller_test_valid()
+        self.write_game_tarball("StickGame", mtime=1_700_000_000)
+        self.run_script(UPDATER, self.disk)
+        key = (self.run_dir / "games" / "StickGame" / ".usb-source-device-key").read_text().strip()
+        self.assertEqual(self.run_script(REMOVER, "--key", key).returncode, 0)
+        self.assertFalse((self.run_dir / "games" / "StickGame").exists())
+        self.assertEqual(self.active_game(), "ControllerTest")
+
+    def test_remove_event_from_other_media_does_not_unload(self):
+        self.write_game_tarball("StickGame", mtime=1_700_000_000)
+        self.run_script(UPDATER, self.disk)
+        other = self.tmp / "other-media"
+        other.mkdir()
+        self.assertEqual(self.run_script(REMOVER, other).returncode, 0)
+        self.assertTrue((self.run_dir / "games" / "StickGame").exists())
+        self.assertEqual(self.active_game(), "StickGame")
+
+    def test_floppy_game_survives_media_removal(self):
+        self.write_game_tarball("FloppyGame", mtime=1_700_000_000)
+        env = dict(self.env, ARCADE_SOURCE_KIND="floppy")
+        result = subprocess.run(
+            ["bash", str(UPDATER), str(self.disk)], env=env, capture_output=True, text=True
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        game_dir = self.run_dir / "games" / "FloppyGame"
+        self.assertEqual((game_dir / ".usb-source-kind").read_text().strip(), "floppy")
+
+        self.assertEqual(self.run_script(REMOVER, self.disk).returncode, 0)
+        self.assertTrue(game_dir.exists())
+        self.assertEqual(self.active_game(), "FloppyGame")
+
+    def test_manual_game_is_not_unloaded(self):
+        self.make_controller_test_valid()
+        manual = self.run_dir / "games" / "ManualGame"
+        manual.mkdir()
+        shutil.copy(HOST_ELF, manual / "Game")
+        shutil.copy(HOST_ELF, manual / "libpxt.so")
+        (self.run_dir / ".active-game").write_text("ManualGame\n")
+
+        self.assertEqual(self.run_script(REMOVER, self.disk).returncode, 0)
+        self.assertTrue(manual.exists())
+        self.assertEqual(self.active_game(), "ManualGame")
+
+    def test_inactive_usb_copy_is_removed_while_manual_game_stays_active(self):
+        self.write_game_tarball("StickGame", mtime=1_700_000_000)
+        self.run_script(UPDATER, self.disk)
+        manual = self.run_dir / "games" / "ManualGame"
+        manual.mkdir()
+        shutil.copy(HOST_ELF, manual / "Game")
+        shutil.copy(HOST_ELF, manual / "libpxt.so")
+        (self.run_dir / ".active-game").write_text("ManualGame\n")
+
+        self.assertEqual(self.run_script(REMOVER, self.disk).returncode, 0)
+        self.assertFalse((self.run_dir / "games" / "StickGame").exists())
+        self.assertTrue(manual.exists())
+        self.assertEqual(self.active_game(), "ManualGame")
 
 
 class TestDiskLoad(DiskLoadTestCase):

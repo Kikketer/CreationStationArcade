@@ -1,0 +1,7 @@
+[Unit]
+Description=Unload arcade game from removed USB drive (%I)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/arcade-usb-remove.sh --key usb-serial:%I
+TimeoutStartSec=30
