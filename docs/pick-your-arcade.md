@@ -11,6 +11,7 @@ Not sure which flavor of Creation Station Arcade to build? You usually do not ne
 
     - **A game library** → use one of the menu flavors below. The Chromium and multi-native menu flavors are adaptive: exactly one playable game direct-boots, and adding a second game turns the menu on automatically.
     - **A strict dedicated/console experience** (never show a menu, restart or swap one cartridge-style game) → use one of the single-game flavors below.
+    - **The most physical-console-like beta experience** (USB stick unloads when removed, floppy loads on reset) → use [NES Console](nes-console.md).
 
     In practice, most new Chromium cabinets should use the adaptive menu flavor even if they currently have only one game.
 
@@ -49,8 +50,12 @@ Start here
    │   with no menu, running the game in Chromium?
    │      → Chromium Single-Game  ......... [single-game-kiosk.md]
    │
+   ├── Want the experimental physical-console experience where
+   │   a USB stick unloads its game when removed?
+   │      → NES Console (beta)  ............ [nes-console.md]
+   │
    └── Got a 64-bit Pi weaker than a Pi 5 (3/4/Zero 2 W)
-       and want ONE game without a browser?
+       and want ONE installed game without a browser?
               → Native Application Single-Game  ... [single-native-arcade.md]
 ```
 
@@ -81,3 +86,4 @@ If you just want the simplest possible first arcade:
 - You have a **Pi 3 or Pi Zero** and specifically want the legacy raw-ELF path → [ELF Menu Arcade](elf-menu.md) or the manual single-game ELF guide.
 - You have a **Pi 5** → [Chromium Kiosk (Adaptive Menu)](chromium-kiosk.md). It uses the full MakeCode simulator in the browser, direct-boots one game, and grows into a menu when you add more.
 - You have (or can find) an **older x86 PC** → [Chromium Kiosk (Adaptive Menu)](chromium-kiosk.md) with USB controllers. This is our recommended setup.
+- You specifically want to test the physical cartridge-console direction → [NES Console (Beta)](nes-console.md).

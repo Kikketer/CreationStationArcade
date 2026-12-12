@@ -28,6 +28,8 @@ Branches are implementation details used by the installer. People installing a c
 
 - `single-native-arcade` — native application (SDL) MakeCode Arcade `Game` binary running as a single game. No menu, no Chromium; uses direct SDL joystick input, and USB joysticks/buttons are tested. Works on 64-bit ARM (Pi 3/4/5, Pi Zero 2 W) and x86-64 Linux.
 
+- `nes-console` — **beta** physical-cartridge console variant of the native single-game flavor. USB sticks act as volatile cartridges (insert to load, remove to unload), while floppy disks load on reset and may remain installed. Intended for console-style builds; documented at [NES Console](https://kikketer.github.io/CreationStationArcade/nes-console/).
+
 - `multi-native-arcade` — native application menu version. It is also adaptive: one real game direct-boots, while two or more games use the native menu.
 
 How to setup a Raspberry PI 3:
