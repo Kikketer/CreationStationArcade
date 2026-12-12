@@ -155,7 +155,7 @@ This branch has no menu. There are two ways to switch games:
     arcade.cfg   # optional — copied to /etc/arcade.cfg (GPIO buttons)
   ```
 
-The box extracts the archive, checks for `Game` + `libpxt.so`, names the game from the filename (a `name.txt` inside overrides it), copies it into `games/`, and switches to it without a reboot. Any drive without a game is ignored, and a binary built for the wrong architecture is refused, so a bad stick can't break the box. USB-stick copies are volatile: removing the stick unloads them, and the launcher also drops a stale USB copy at boot if the stick was removed while the console was off. Floppy-disk and manually installed games stay installed. Progress is logged to `arcade.log` and the journal (`journalctl -u 'arcade-usb-update@*'` / `journalctl -u 'arcade-usb-remove@*'`).
+The box extracts the archive, checks for `Game` + `libpxt.so`, names the game from the filename (a `name.txt` inside overrides it), copies it into `games/`, and switches to it without a reboot. Any drive without a game is ignored, and a binary built for the wrong architecture is refused, so a bad stick can't break the box. USB-stick copies are volatile: removing the stick unloads them, and the launcher also drops a stale USB copy at boot if the stick was removed while the console was off. Floppy-disk copies are session-scoped: they may remain after the disk is ejected during the current boot, but they are always unloaded when the console restarts. Manually installed games stay installed. Progress is logged to `arcade.log` and the journal (`journalctl -u 'arcade-usb-update@*'` / `journalctl -u 'arcade-usb-remove@*'`).
 
 **Floppy disk:** see [Floppy disks](#floppy-disks-insert-disk-press-reset) — insert the disk, press reset.
 
@@ -163,7 +163,7 @@ The box extracts the archive, checks for `Game` + `libpxt.so`, names the game fr
 
 ## Floppy disks (insert disk, press reset)
 
-A USB floppy drive works like a cartridge slot: put a disk in and press the cabinet reset button. Unlike USB-stick games, floppy-installed games are allowed to remain on the console because floppy drives do not reliably report disk ejection.
+A USB floppy drive works like a cartridge slot: put a disk in and press the cabinet reset button. Unlike USB-stick games, floppy-installed games do not unload immediately when the disk is ejected because floppy drives do not reliably report ejection. Instead, the copied game lasts for the rest of the current boot and is unloaded when the console restarts or shuts down and boots again.
 
 - **New game on the disk:** the screen goes black with `READING DISK...` while the drive reads, then the new game starts.
 - **Same game, no disk, or no drive:** a normal soft reset of the current game.
@@ -174,7 +174,7 @@ USB floppy drives don't tell the system when a disk is inserted, so a disk is on
 
 - To use a specific drive instead of auto-detecting, set `FLOPPY_DEV="/dev/sda"` in `/etc/arcade-usb-update.conf`.
 - To turn floppy loading off, set `ARCADE_DISK_LOADER=""` for the launcher.
-- USB sticks still load as soon as they're plugged in, and unload when removed.
+- USB sticks still load as soon as they're plugged in, and unload when removed. Floppy copies unload at the next boot instead.
 - USB floppy drives pull a lot of current when the disk spins up. A Pi 4/5 is fine; on a Pi 3 or Zero 2 W, use a powered USB hub if the drive won't spin.
 
 ## Kill or restart the game

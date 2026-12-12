@@ -220,5 +220,81 @@ class TestDiskLoad(DiskLoadTestCase):
         self.assertEqual(self.run_script(DISK_LOADER).returncode, 1)
 
 
+class TestLauncherBootCleanup(DiskLoadTestCase):
+    def make_installed_game(self, name, kind=None, key="usb-serial:STICK123"):
+        game_dir = self.run_dir / "games" / name
+        game_dir.mkdir()
+        shutil.copy(HOST_ELF, game_dir / "Game")
+        shutil.copy(HOST_ELF, game_dir / "libpxt.so")
+        if kind:
+            (game_dir / ".usb-source-kind").write_text(f"{kind}\n")
+            (game_dir / ".usb-source-device-key").write_text(f"{key}\n")
+        return game_dir
+
+    def run_boot_cleanup(self, udev_db=""):
+        text = (ROOT / "launcher.sh").read_text()
+        marker = "cleanup_boot_cartridges\n\nGAME_NAME="
+        self.assertIn(marker, text)
+        text = text.replace(marker, "cleanup_boot_cartridges\nexit 0\n\nGAME_NAME=", 1)
+        launcher = self.run_dir / "launcher.sh"
+        launcher.write_text(text)
+        launcher.chmod(0o755)
+
+        bindir = self.tmp / "bin"
+        bindir.mkdir(exist_ok=True)
+        dbfile = self.tmp / "udev-db"
+        dbfile.write_text(udev_db)
+        udevadm = bindir / "udevadm"
+        udevadm.write_text(
+            "#!/bin/sh\n"
+            "if [ \"$1\" = settle ]; then exit 0; fi\n"
+            "if [ \"$1\" = info ] && [ \"$2\" = \"--export-db\" ]; then cat \"$MOCK_UDEV_DB\"; exit 0; fi\n"
+            "exit 0\n"
+        )
+        udevadm.chmod(0o755)
+        env = dict(self.env, PATH=f"{bindir}:{os.environ['PATH']}", MOCK_UDEV_DB=str(dbfile))
+        return subprocess.run(["bash", str(launcher)], env=env, capture_output=True, text=True, cwd=self.run_dir)
+
+    def test_floppy_game_is_unloaded_at_boot(self):
+        self.make_controller_test_valid()
+        floppy = self.make_installed_game("FloppyGame", kind="floppy")
+        (self.run_dir / ".active-game").write_text("FloppyGame\n")
+
+        result = self.run_boot_cleanup()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertFalse(floppy.exists())
+        self.assertEqual(self.active_game(), "ControllerTest")
+
+    def test_usb_game_with_missing_source_is_unloaded_at_boot(self):
+        self.make_controller_test_valid()
+        usb = self.make_installed_game("StickGame", kind="usb")
+        (self.run_dir / ".active-game").write_text("StickGame\n")
+
+        result = self.run_boot_cleanup()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertFalse(usb.exists())
+        self.assertEqual(self.active_game(), "ControllerTest")
+
+    def test_usb_game_with_present_source_survives_boot(self):
+        self.make_controller_test_valid()
+        usb = self.make_installed_game("StickGame", kind="usb")
+        (self.run_dir / ".active-game").write_text("StickGame\n")
+
+        result = self.run_boot_cleanup("E: ID_SERIAL=STICK123\n")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(usb.exists())
+        self.assertEqual(self.active_game(), "StickGame")
+
+    def test_manual_game_survives_boot_cleanup(self):
+        self.make_controller_test_valid()
+        manual = self.make_installed_game("ManualGame")
+        (self.run_dir / ".active-game").write_text("ManualGame\n")
+
+        result = self.run_boot_cleanup()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(manual.exists())
+        self.assertEqual(self.active_game(), "ManualGame")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -66,20 +66,26 @@ usb_source_present() {
     udevadm info --export-db 2>/dev/null | grep -Fxq "E: $prop=$value"
 }
 
-# A USB cartridge removed while the console was off leaves no udev remove event
-# behind. Before choosing the boot game, drop volatile copies whose source media
-# is not currently present. Floppy/manual games do not carry kind=usb and are
-# never touched here.
-cleanup_missing_usb_cartridge() {
-    local active dir name active_removed=0
+# Boot ends every floppy-cartridge session. USB copies are also volatile, but
+# they may remain across reboot while the same stick is still inserted; a USB
+# copy is dropped here only when the stick was removed while the console was
+# off and therefore left no udev remove event. Manual games are never touched.
+cleanup_boot_cartridges() {
+    local active dir name kind remove_game active_removed=0
     active=""
     [ -f "$ACTIVE_FILE" ] && active="$(head -n1 "$ACTIVE_FILE" | tr -cd 'A-Za-z0-9._-')"
     for dir in "$GAMES_DIR"/*; do
         [ -d "$dir" ] || continue
-        [ "$(cat "$dir/.usb-source-kind" 2>/dev/null)" = "usb" ] || continue
-        if ! usb_source_present "$dir/.usb-source-device-key"; then
+        kind="$(cat "$dir/.usb-source-kind" 2>/dev/null)"
+        remove_game=0
+        if [ "$kind" = "floppy" ]; then
+            remove_game=1
+        elif [ "$kind" = "usb" ] && ! usb_source_present "$dir/.usb-source-device-key"; then
+            remove_game=1
+        fi
+        if [ "$remove_game" = "1" ]; then
             name="$(basename "$dir")"
-            _log "USB cartridge for '$name' is absent at boot; unloading stale copy"
+            _log "$kind cartridge for '$name' is expired at boot; unloading copy"
             rm -rf "$dir"
             [ "$name" = "$active" ] && active_removed=1
         fi
@@ -93,7 +99,7 @@ cleanup_missing_usb_cartridge() {
     fi
 }
 
-cleanup_missing_usb_cartridge
+cleanup_boot_cartridges
 
 GAME_NAME="$(resolve_game)"
 GAME_DIR="$GAMES_DIR/$GAME_NAME"
