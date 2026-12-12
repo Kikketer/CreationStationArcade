@@ -50,4 +50,5 @@ nav:
       - Chromium Kiosk (Adaptive Menu): chromium-kiosk.md
       - Chromium Single-Game (Cartridge): single-game-kiosk.md
       - Native Application Single-Game: single-native-arcade.md
+      - NES Console (Beta): nes-console.md
       - Multi-Native Arcade (Adaptive Menu): multi-native-arcade.md

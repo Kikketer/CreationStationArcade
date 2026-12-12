@@ -27,7 +27,7 @@ You build a game in MakeCode Arcade in your browser, export it, and load it onto
 
 ## What flavor do I build?
 
-There isn't just one arcade. There are **four go-forward** flavors, plus two legacy ELF flavors kept for manual Pi-image-style setups. The guided installer uses only the Chromium and Native Application flavors.
+There isn't just one arcade. There are **four guided go-forward** flavors, one **beta console** flavor, and two legacy ELF flavors kept for manual Pi-image-style setups. The guided installer uses only the Chromium and Native Application flavors; NES Console is currently a manual beta installation.
 
 !!! tip "Not sure which one?"
     Head to the [Pick Your Arcade](pick-your-arcade.md) guide. It asks a few plain questions and points you at the right page.
@@ -42,6 +42,7 @@ The flavors:
 | [Chromium Single-Game](single-game-kiosk.md) | Raspberry Pi 5 for the full cartridge setup | No — one cartridge-style game at a time | One game in a fullscreen Chromium browser |
 | [Multi-Native Arcade](multi-native-arcade.md) | 64-bit Raspberry Pi weaker than a Pi 5 (3/4/Zero 2 W) | Adaptive — direct boot with one game, menu with two or more | Native `Game` programs (no browser) |
 | [Native Application Single-Game](single-native-arcade.md) | 64-bit Raspberry Pi weaker than a Pi 5 (3/4/Zero 2 W) | No — one game only | A native `Game` program (no browser) |
+| [NES Console](nes-console.md) — beta | 64-bit Raspberry Pi or x86 PC | No — physical cartridge style | Native `Game` programs loaded from USB/floppy cartridges |
 
 ## How these guides are written
 
