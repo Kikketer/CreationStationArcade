@@ -4,9 +4,9 @@
 # USB filesystem is inserted. Runs as root; no user interaction.
 #
 # No reboot is needed: the new game is written to games/<Name>/, the active
-# game marker ($RUN_DIR/.active-game) is updated for this boot and the next,
-# and the currently running Game (if any) is killed — launcher.sh restarts
-# with the new game.
+# game marker ($RUN_DIR/.active-game) is updated immediately, and the currently
+# running Game (if any) is killed — launcher.sh restarts with the new game.
+# launcher.sh decides at the next boot whether each cartridge copy may remain.
 #
 # Also used by arcade-disk-load.sh for USB floppy disks (read on reset):
 #   arcade-usb-update.sh --check <dev>   only reads the drive's file list and
@@ -15,8 +15,9 @@
 # <dev> may also be an already-mounted directory (handy for testing).
 #
 # Source kind: regular USB sticks are volatile cartridge copies (removed again
-# when the stick is removed); floppy installs are allowed to remain because disk
-# eject is not reliably visible. arcade-disk-load.sh sets ARCADE_SOURCE_KIND=floppy.
+# when the stick is removed); floppy installs may remain after disk eject during
+# the current boot because eject is not reliably visible, but launcher.sh removes
+# them at the next boot. arcade-disk-load.sh sets ARCADE_SOURCE_KIND=floppy.
 #
 # USB format — either of these at the drive root:
 #   *.tar.gz        — the archive straight from the PNG to Desktop compiler

@@ -27,7 +27,8 @@ LOADING_FILE="${ARCADE_LOADING_FILE:-/tmp/creationstation_disk_loading}"
 PIDFILE="${ARCADE_GAME_PIDFILE:-/tmp/creationstation_current_game.pid}"
 LOG_FILE="${ARCADE_LOG:-/home/pi/arcade.log}"
 export ARCADE_USB_CONF="$CONF" ARCADE_GAME_PIDFILE="$PIDFILE" ARCADE_LOG="$LOG_FILE"
-# Floppy-installed games are allowed to remain after the disk is ejected.
+# Floppy-installed games remain after the disk is ejected for the current boot,
+# then expire at the next boot.
 export ARCADE_SOURCE_KIND=floppy
 # A floppy either mounts right away or there's no readable disk; don't stall
 # the reset button waiting for one.

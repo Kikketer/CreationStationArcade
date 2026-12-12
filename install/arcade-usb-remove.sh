@@ -3,8 +3,9 @@
 # Triggered by arcade-usb-remove@.service from udev. Runs as root.
 #
 # Only games installed by arcade-usb-update.sh with .usb-source-kind=usb are
-# volatile. Floppy installs deliberately remain because USB floppy drives do
-# not reliably report disk ejection, and manually installed games are untouched.
+# volatile at media-removal time. Floppy installs remain after eject for the
+# current boot because USB floppy drives do not reliably report disk ejection;
+# launcher.sh expires them at the next boot. Manually installed games are untouched.
 
 set -u
 
